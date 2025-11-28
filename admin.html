@@ -14,7 +14,7 @@
 <body>
   <!-- Sidebar Navigation -->
     <aside class="sidebar">
-      <h2 class="logo">Admin Panel</h2>
+      <h2 class="logo">Super Admin Panel</h2>
       <nav>
         <ul>
           <li>
@@ -42,7 +42,6 @@
         <p class="role-chip"><span id="current-user-role">Super Admin</span></p>
       </div>
       <div class="header-actions">
-        <button class="btn btn-secondary" id="header-logout-btn" data-action="logout">Logout</button>
       </div>
     </div>
 
@@ -71,6 +70,9 @@
         <button id="export-csv-btn" class="btn">Export to CSV/Excel</button>
         <button id="print-inventory-btn" class="btn btn-secondary">Print Inventory Report</button>
         <button id="add-product-btn" class="btn btn-success">Add New Product</button>
+      </div>
+      <div id="inventory-unsaved-banner" class="unsaved-banner" hidden>
+        Unsaved changes detected. Please save each product update before leaving this page.
       </div>
 
       <!-- Add Product Modal -->
@@ -534,7 +536,72 @@
       // Initialize products array - will be loaded from localStorage
       var products = [];
       var originalProductStock = {}; // Track original stock values
+      var pendingStockChanges = {};
+      var hasUnsavedInventoryChanges = false;
       
+      function getProductById(productId) {
+        return products.find(function(product) {
+          return product.id === productId;
+        }) || null;
+      }
+
+      function getDisplayStock(product) {
+        if (!product) return 0;
+        return Object.prototype.hasOwnProperty.call(pendingStockChanges, product.id)
+          ? pendingStockChanges[product.id]
+          : product.stock;
+      }
+
+      function getDisplayStockById(productId) {
+        if (Object.prototype.hasOwnProperty.call(pendingStockChanges, productId)) {
+          return pendingStockChanges[productId];
+        }
+        var product = getProductById(productId);
+        return product ? product.stock : 0;
+      }
+
+      function updateUnsavedState() {
+        hasUnsavedInventoryChanges = Object.keys(pendingStockChanges).length > 0;
+        var banner = document.getElementById('inventory-unsaved-banner');
+        if (banner) {
+          banner.hidden = !hasUnsavedInventoryChanges;
+        }
+      }
+
+      function syncRowDirtyState(productId) {
+        var row = document.querySelector('tr[data-product-id="' + productId + '"]');
+        var hasPending = Object.prototype.hasOwnProperty.call(pendingStockChanges, productId);
+        if (row) {
+          row.classList.toggle('dirty', hasPending);
+        }
+        var saveBtn = document.querySelector('[data-save-product="' + productId + '"]');
+        if (saveBtn) {
+          saveBtn.classList.toggle('dirty', hasPending);
+          saveBtn.disabled = !hasPending;
+        }
+      }
+
+      function setPendingStockValue(productId, newStock) {
+        var product = getProductById(productId);
+        if (!product) return;
+        var baseStock = product.stock;
+        if (newStock === baseStock) {
+          delete pendingStockChanges[productId];
+        } else {
+          pendingStockChanges[productId] = newStock;
+        }
+        syncRowDirtyState(productId);
+        updateUnsavedState();
+      }
+
+      function getProductsSnapshot() {
+        return products.map(function(product) {
+          return Object.assign({}, product, {
+            stock: getDisplayStock(product)
+          });
+        });
+      }
+
       // Load products from localStorage on page load (fallback)
       var savedProducts = localStorage.getItem('products');
       if (savedProducts) {
@@ -542,6 +609,8 @@
         products.forEach(function(product) {
           originalProductStock[product.id] = product.stock;
         });
+        pendingStockChanges = {};
+        updateUnsavedState();
       }
 
       // Safely load reservations from localStorage to avoid TypeErrors
@@ -585,6 +654,8 @@
             });
 
             localStorage.setItem('products', JSON.stringify(products));
+            pendingStockChanges = {};
+            updateUnsavedState();
             renderInventory();
             updateLowStockAlerts();
           })
@@ -679,10 +750,11 @@
 
       // Check for low stock items
       function getLowStockItems() {
+        var snapshot = getProductsSnapshot();
         if (inventoryUtils && inventoryUtils.findLowStock) {
-          return inventoryUtils.findLowStock(products, LOW_STOCK_THRESHOLD);
+          return inventoryUtils.findLowStock(snapshot, LOW_STOCK_THRESHOLD);
         }
-        return products.filter(function(product) {
+        return snapshot.filter(function(product) {
           return product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD;
         });
       }
@@ -719,6 +791,9 @@
         var lowStockItemsCount = document.getElementById('low-stock-items-count');
         if (lowStockItemsCount) {
           lowStockItemsCount.textContent = lowStockCount;
+          var isClear = lowStockCount === 0;
+          lowStockItemsCount.classList.toggle('low-stock-clear', isClear);
+          lowStockItemsCount.classList.toggle('low-stock-alert', !isClear);
         }
         
         // Render low stock items section
@@ -731,7 +806,8 @@
         }
 
         if (inventoryUtils && inventoryUtils.evaluateAlerts) {
-          inventoryUtils.evaluateAlerts(products, function(alerts){
+          var snapshotForAlerts = getProductsSnapshot();
+          inventoryUtils.evaluateAlerts(snapshotForAlerts, function(alerts){
             alerts.forEach(function(alert){
               var type = alert.severity === 'critical' ? 'warning' : 'info';
               showLowStockNotification(alert.name + ' is running low (' + alert.stock + ' left).', type);
@@ -822,6 +898,30 @@
           event.preventDefault();
           triggerQuantityStep(event.target);
         });
+
+        tableBody.addEventListener('input', function(event){
+          var input = event.target.closest('.qty-input');
+          if (!input || input.readOnly) return;
+          handleManualQuantityInput(input);
+        });
+
+        tableBody.addEventListener('change', function(event){
+          var input = event.target.closest('.qty-input');
+          if (!input || input.readOnly) return;
+          handleManualQuantityInput(input);
+        });
+      }
+
+      function handleManualQuantityInput(inputElement) {
+        if (!canEditInventory || !inputElement) return;
+        var productId = inputElement.getAttribute('data-product-id');
+        if (!productId) return;
+        var rawValue = parseInt(inputElement.value, 10);
+        var sanitizedValue = Number.isNaN(rawValue) ? 0 : Math.max(0, rawValue);
+        inputElement.value = sanitizedValue;
+        setPendingStockValue(productId, sanitizedValue);
+        updateInventoryStats();
+        updateLowStockAlerts();
       }
 
       // Render inventory table
@@ -842,15 +942,21 @@
           }
           
           var row = document.createElement('tr');
-          var stockMeta = inventoryUtils ? inventoryUtils.getStockMeta(product.stock, LOW_STOCK_THRESHOLD) : {
-            label: product.stock > 10 ? 'In Stock' : product.stock > 0 ? 'Low Stock' : 'Out of Stock',
-            className: product.stock > 10 ? 'ok' : product.stock > 0 ? 'warning' : 'danger',
-            status: product.stock > 0 ? (product.stock <= LOW_STOCK_THRESHOLD ? 'low' : 'high') : 'out'
+          row.className = 'inventory-row';
+          row.dataset.productId = product.id;
+          var currentStock = getDisplayStock(product);
+          var stockMeta = inventoryUtils ? inventoryUtils.getStockMeta(currentStock, LOW_STOCK_THRESHOLD) : {
+            label: currentStock > 10 ? 'In Stock' : currentStock > 0 ? 'Low Stock' : 'Out of Stock',
+            className: currentStock > 10 ? 'ok' : currentStock > 0 ? 'warning' : 'danger',
+            status: currentStock > 0 ? (currentStock <= LOW_STOCK_THRESHOLD ? 'low' : 'high') : 'out'
           };
           var wholesalePrice = Math.round(product.price * 0.7 * 100) / 100; // 70% of retail price
           var lowStockIndicator = (stockMeta.status === 'low' || stockMeta.status === 'out') ? '<span class="low-stock-indicator" title="Low Stock Alert">⚠️</span>' : '';
           var stepperDisabled = canEditInventory ? '' : 'disabled';
           var readOnlyAttr = canEditInventory ? '' : 'readonly';
+          var hasPendingChange = Object.prototype.hasOwnProperty.call(pendingStockChanges, product.id);
+          var saveBtnDirtyClass = hasPendingChange ? ' dirty' : '';
+          var saveBtnDisabledAttr = hasPendingChange ? '' : 'disabled';
           
           row.innerHTML = `
             <td>
@@ -865,7 +971,7 @@
             <td>
               <div class="stepper">
                 <button type="button" class="stepper-btn" data-step="-1" data-product-id="${product.id}" ${stepperDisabled} aria-label="Decrease ${product.name} quantity">-</button>
-                <input class="qty-input" type="number" value="${product.stock}" min="0" id="qty-${product.id}" ${readOnlyAttr}>
+                <input class="qty-input" type="number" value="${currentStock}" min="0" id="qty-${product.id}" data-product-id="${product.id}" ${readOnlyAttr}>
                 <button type="button" class="stepper-btn" data-step="1" data-product-id="${product.id}" ${stepperDisabled} aria-label="Increase ${product.name} quantity">+</button>
               </div>
             </td>
@@ -873,10 +979,11 @@
             <td style="font-weight: 600; color: #dc2626;">$${product.price}</td>
             <td style="font-weight: 600; color: #059669;">$${wholesalePrice}</td>
             <td>
-              <button class="btn-small btn-success" onclick="saveProductChanges('${product.id}')" ${stepperDisabled} style="margin-top: 4px;">💾 Save</button>
+              <button class="btn-small btn-success${saveBtnDirtyClass}" data-save-product="${product.id}" onclick="saveProductChanges('${product.id}')" ${stepperDisabled} ${saveBtnDisabledAttr} style="margin-top: 4px;">💾 Save</button>
             </td>
           `;
           tbody.appendChild(row);
+          syncRowDirtyState(product.id);
         });
         
         // Update stats, alerts, and permissions
@@ -889,7 +996,7 @@
       function updateInventoryStats() {
         var totalProducts = products.length;
         var inventoryValue = products.reduce(function(sum, product) {
-          return sum + (product.price * product.stock);
+          return sum + (product.price * getDisplayStock(product));
         }, 0);
         
         var totalProductsCount = document.getElementById('total-products-count');
@@ -909,28 +1016,30 @@
           alert('You do not have permission to update inventory quantities.');
           return;
         }
-        var product = products.find(p => p.id === productId);
+        var product = getProductById(productId);
         if (product) {
-          var oldStock = product.stock;
-          product.stock = Math.max(0, product.stock + change);
+          var oldStock = getDisplayStock(product);
+          var newStock = Math.max(0, oldStock + change);
+          setPendingStockValue(productId, newStock);
           
           // Update the input field value
           var qtyInput = document.getElementById('qty-' + productId);
           if (qtyInput) {
-            qtyInput.value = product.stock;
+            qtyInput.value = newStock;
           }
-          
-          localStorage.setItem('products', JSON.stringify(products));
           
           // Check if stock crossed threshold and show notification
           var wasLowStock = oldStock > 0 && oldStock <= LOW_STOCK_THRESHOLD;
-          var isLowStock = product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD;
+          var isLowStock = newStock > 0 && newStock <= LOW_STOCK_THRESHOLD;
           
           if (wasLowStock && !isLowStock && change > 0) {
             showLowStockNotification(product.name + ' has been restocked above threshold!', 'success');
           } else if (!wasLowStock && isLowStock && change < 0) {
             showLowStockNotification(product.name + ' is now running low on stock!', 'warning');
           }
+          
+          updateInventoryStats();
+          updateLowStockAlerts();
         }
       };
       
@@ -1069,6 +1178,9 @@
           // Update local product
           product.stock = newStock;
           originalProductStock[productId] = newStock;
+          delete pendingStockChanges[productId];
+          syncRowDirtyState(productId);
+          updateUnsavedState();
           localStorage.setItem('products', JSON.stringify(products));
           
           // Refresh inventory and history
@@ -1626,7 +1738,7 @@
         
         // Calculate inventory value
         var inventoryValue = products.reduce(function(sum, p) {
-          return sum + (p.price * (p.stock || 0));
+          return sum + (p.price * (getDisplayStock(p) || 0));
         }, 0);
         var inventoryValueEl = document.getElementById('inventory-value');
         if (inventoryValueEl) {
@@ -1635,7 +1747,8 @@
         
         // Update low stock count
         var lowStockItems = products.filter(function(p) {
-          return (p.stock || 0) <= 5;
+          var currentStock = getDisplayStock(p) || 0;
+          return currentStock <= 5;
         });
         var lowStockCountEl = document.getElementById('low-stock-items-count');
         if (lowStockCountEl) {
@@ -1662,13 +1775,14 @@
         }
         
         tbody.innerHTML = products.map(function(product) {
+          var displayStock = getDisplayStock(product);
           return `
             <tr>
               <td>${product.id || 'N/A'}</td>
               <td>${product.name || 'N/A'}</td>
               <td>${product.brand || 'N/A'}</td>
               <td>${product.category || 'N/A'}</td>
-              <td>${product.stock || 0}</td>
+              <td>${displayStock || 0}</td>
               <td>$${product.price ? product.price.toFixed(2) : '0.00'}</td>
               <td>${product.availability || 'In Stock'}</td>
               <td>
@@ -2053,6 +2167,27 @@
           }
         }
       });
+      
+      window.addEventListener('beforeunload', function(event) {
+        if (!hasUnsavedInventoryChanges) return;
+        event.preventDefault();
+        event.returnValue = '';
+      });
+      
+      var sidebarNav = document.querySelector('.sidebar nav');
+      if (sidebarNav) {
+        sidebarNav.addEventListener('click', function(event) {
+          if (!hasUnsavedInventoryChanges) return;
+          var targetLink = event.target.closest('a[href^="#"]');
+          if (!targetLink) return;
+          if (targetLink.getAttribute('href') === '#inventory') return;
+          var shouldLeave = confirm('You have unsaved inventory changes. Continue without saving?');
+          if (!shouldLeave) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        });
+      }
       
       // Periodic check for low stock (every 30 seconds)
       setInterval(function() {
