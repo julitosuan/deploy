@@ -1,0 +1,2207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Seoul Surplus</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <h2 class="logo">Super Admin Panel</h2>
+      <nav>
+        <ul>
+          <li>
+            <a href="#inventory" class="active">
+              Inventory
+              <span id="sidebar-low-stock-badge" class="sidebar-badge" style="display: none;">0</span>
+            </a>
+          </li>
+          <li><a href="#reservations">Reservations</a></li>
+          <li><a href="#sales">Sales</a></li>
+          <li><a href="#customers">Customers</a></li>
+          <li><a href="#account-management">Account Management</a></li>
+          <li><a href="#admin-profile">Profile</a></li>
+          <li><a href="#" id="sidebar-logout-btn" data-action="logout">Logout</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+  <!-- Main Content -->
+  <main class="content">
+    <div class="page-header">
+      <div>
+        <p class="greeting">Hello, <span id="current-user-name">Admin</span>!</p>
+        <h1>Operations Control Center</h1>
+        <p class="role-chip"><span id="current-user-role">Super Admin</span></p>
+      </div>
+      <div class="header-actions">
+      </div>
+    </div>
+
+
+    <!-- Inventory -->
+    <section id="inventory" class="section active">
+      <h1>Inventory</h1>
+      <div id="inventory-restricted" class="alert" hidden>
+        Access denied: This user cannot view the inventory.
+      </div>
+      
+      <!-- Low Stock Alert Banner -->
+      <div id="low-stock-alert-banner" class="low-stock-alert-banner" style="display: none;">
+        <div class="alert-content">
+          <div class="alert-icon">⚠️</div>
+          <div class="alert-text">
+            <strong>Low Stock Alert!</strong>
+            <span id="low-stock-count">0</span> product(s) are running low on inventory.
+            <a href="#low-stock-section" class="alert-link">View Details →</a>
+          </div>
+          <button class="alert-close" onclick="document.getElementById('low-stock-alert-banner').style.display='none'">×</button>
+        </div>
+      </div>
+      
+      <div class="inventory-actions">
+        <button id="export-csv-btn" class="btn">Export to CSV/Excel</button>
+        <button id="print-inventory-btn" class="btn btn-secondary">Print Inventory Report</button>
+        <button id="add-product-btn" class="btn btn-success">Add New Product</button>
+      </div>
+      <div id="inventory-unsaved-banner" class="unsaved-banner" hidden>
+        Unsaved changes detected. Please save each product update before leaving this page.
+      </div>
+
+      <!-- Add Product Modal -->
+      <div id="add-product-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2>Add New Product</h2>
+            <span class="close" id="close-modal">&times;</span>
+          </div>
+          <form id="add-product-form" class="modal-body">
+            <div class="form-group">
+              <label for="product-name">Product Name:</label>
+              <input type="text" id="product-name" required>
+            </div>
+            <div class="form-group">
+              <label for="product-brand">Brand:</label>
+              <select id="product-brand" required>
+                <option value="Samsung">Samsung</option>
+                <option value="LG">LG</option>
+                <option value="Hyundai">Hyundai</option>
+                <option value="Kia">Kia</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="product-category">Category:</label>
+              <select id="product-category" required>
+                <option value="Electronics">Electronics</option>
+                <option value="Clothing">Clothing</option>
+                <option value="Beauty">Beauty</option>
+                <option value="Home">Home</option>
+                <option value="Sports">Sports</option>
+                <option value="Accessories">Accessories</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="product-size">Size:</label>
+              <input type="text" id="product-size" required>
+            </div>
+            <div class="form-group">
+              <label for="product-condition">Condition:</label>
+              <select id="product-condition" required>
+                <option value="New">New</option>
+                <option value="Like New">Like New</option>
+                <option value="Good">Good</option>
+                <option value="Fair">Fair</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="product-price">Price ($):</label>
+              <input type="number" id="product-price" step="0.01" required>
+            </div>
+            <div class="form-group">
+              <label for="product-original-price">Original Price ($):</label>
+              <input type="number" id="product-original-price" step="0.01" required>
+            </div>
+            <div class="form-group">
+              <label for="product-stock">Stock Quantity:</label>
+              <input type="number" id="product-stock" min="0" required>
+            </div>
+            <div class="form-group">
+              <label for="product-image">Product Image:</label>
+              <input type="file" id="product-image" accept="image/*" required>
+              <div id="image-preview" class="image-preview"></div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn">Add Product</button>
+              <button type="button" class="btn btn-secondary" id="cancel-add">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card">Total Products: <span id="total-products-count">0</span></div>
+        <div class="card">Inventory Value: <span id="inventory-value">$0</span></div>
+        <div class="card low-stock-card">
+          <span>Low Stock Items: <span id="low-stock-items-count" class="low-stock-badge">0</span></span>
+        </div>
+        <div class="card">Sales Today: <span>35</span></div>
+      </div>
+
+      <!-- Low Stock Items Section -->
+      <div id="low-stock-section" class="low-stock-section" style="display: none;">
+        <div class="section-header-with-action">
+          <h2>⚠️ Low Stock Items Requiring Attention</h2>
+          <button class="btn btn-secondary" onclick="document.getElementById('low-stock-section').style.display='none'">Dismiss</button>
+        </div>
+        <div class="low-stock-items-grid" id="low-stock-items-grid">
+          <!-- Low stock items will be displayed here -->
+        </div>
+      </div>
+
+      <h2>Product List</h2>
+      <table id="inventory-table">
+        <thead>
+          <tr>
+            <th>Product Image</th>
+            <th>Product Name</th>
+            <th>Quantity</th>
+            <th>Stock Status</th>
+            <th>Retail Price</th>
+            <th>Wholesale Price</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="inventory-table-body">
+          <!-- Products will be loaded here -->
+        </tbody>
+      </table>
+
+      <!-- Product History Section -->
+      <div id="product-history-section" style="margin-top: 40px;">
+        <div class="section-header-with-action">
+          <h2>📊 Product History</h2>
+        </div>
+        <div style="margin-bottom: 16px;">
+          <label for="history-category-filter" style="margin-right: 8px;">Filter by Category:</label>
+          <select id="history-category-filter" style="padding: 8px; border-radius: 6px; border: 1px solid #d1d5db;">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+        <div style="background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+          <table id="product-history-table" style="width: 100%; border-collapse: collapse;">
+            <thead style="background: #f9fafb; border-bottom: 2px solid #e5e7eb;">
+              <tr>
+                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Date/Time</th>
+                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Product</th>
+                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Reason</th>
+                <th style="padding: 12px; text-align: center; font-weight: 600; color: #374151;">Quantity Change</th>
+                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Reference</th>
+                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">User</th>
+              </tr>
+            </thead>
+            <tbody id="product-history-table-body">
+              <tr>
+                <td colspan="6" style="padding: 20px; text-align: center; color: #6b7280;">Loading history...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reservations Management -->
+    <section id="reservations" class="section">
+      <h1>Reservations</h1>
+      <div class="cards">
+        <div class="card">Total Reservations: <span id="total-reservations">0</span></div>
+        <div class="card">Pending: <span id="pending-reservations">0</span></div>
+        <div class="card">Confirmed: <span id="confirmed-reservations">0</span></div>
+        <div class="card">Declined: <span id="declined-reservations">0</span></div>
+        <div class="card">Cancelled: <span id="cancelled-reservations">0</span></div>
+      </div>
+
+      <h2>Reservation List</h2>
+      <div class="reservations-table-container">
+        <table class="reservations-table">
+          <thead>
+            <tr>
+              <th>Product Image</th>
+              <th>Product Details</th>
+              <th>Customer Name</th>
+              <th>Price</th>
+              <th>Date/Time</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="reservations-table-body">
+            <!-- Reservations will be loaded here -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Sales -->
+    <section id="sales" class="section">
+      <h1>Sales Overview</h1>
+      <div class="tabs" data-tabs-group="sales">
+        <button class="tab active" data-timeframe="daily">Daily</button>
+        <button class="tab" data-timeframe="weekly">Weekly</button>
+        <button class="tab" data-timeframe="monthly">Monthly</button>
+        <button class="tab" data-timeframe="yearly">Yearly</button>
+      </div>
+      <div class="timeframe-controls" data-controls-for="sales">
+        <label class="sr-only" for="sales-month">Month</label>
+        <select id="sales-month" class="select month" data-select="month" hidden></select>
+        <label class="sr-only" for="sales-year">Year</label>
+        <select id="sales-year" class="select year" data-select="year" hidden></select>
+      </div>
+      <div class="cards">
+        <div class="card">Total Revenue: <span>$450,000</span></div>
+        <div class="card">Total Sales: <span>1,200</span></div>
+      </div>
+
+      <h2>Sales Analytics</h2>
+      <div class="graph-grid" data-graph-scope="sales">
+        <div class="graph-card">
+          <div class="graph-title">Top Selling Items (This Month)</div>
+          <canvas id="topProductsChart" width="400" height="200"></canvas>
+        </div>
+        <div class="graph-card">
+          <div class="graph-title">Sales by Category</div>
+          <canvas id="categoryChart" width="400" height="200"></canvas>
+        </div>
+        <div class="graph-card">
+          <div class="graph-title">Monthly Sales Trend</div>
+          <canvas id="salesTrendChart" width="400" height="200"></canvas>
+        </div>
+        <div class="graph-card">
+          <div class="graph-title">Reservation Status</div>
+          <canvas id="reservationStatusChart" width="400" height="200"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Customers -->
+    <section id="customers" class="section">
+      <h1>Customers</h1>
+      
+      <!-- Customer Overview Stats -->
+      <div class="cards">
+        <div class="card">Total Customers: <span>350</span></div>
+        <div class="card">Average Order Value: <span>$85</span></div>
+        <div class="card">Satisfaction Rate: <span>90%</span></div>
+        <div class="card">New Customers: <span>25</span></div>
+      </div>
+
+      <!-- Customer Table -->
+      <div class="customer-table-section">
+        <div class="section-header">
+          <h2>Customer Orders & Reservations</h2>
+          <div class="table-actions">
+            <input type="text" id="customer-table-search" placeholder="Search customers..." class="search-input">
+            <button id="export-customers-btn" class="btn btn-secondary">Export</button>
+            <button id="print-customers-btn" class="btn btn-secondary">Print</button>
+          </div>
+        </div>
+        
+        <div class="customer-table-container">
+          <table id="customers-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Order/Reservation ID</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Amount Paid</th>
+                <th>Products</th>
+              </tr>
+            </thead>
+            <tbody id="customers-table-tbody">
+              <!-- Customer data will be loaded here -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- Account Management -->
+    <section id="account-management" class="section">
+      <h1>Account Management</h1>
+
+      <h2>Account Actions</h2>
+      <div class="account-actions">
+        <button id="switch-admin-btn" class="btn">Switch Admin Account</button>
+        <button id="signup-new-btn" class="btn">Sign Up New Admin/Staff</button>
+      </div>
+
+      <h2>Admin Account Management</h2>
+      <div id="admin-management" class="admin-only">
+        <table>
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Last Active</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-table">
+            <tr>
+              <td colspan="5" class="text-muted">Loading accounts…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Roles & Permissions</h2>
+      <div id="roles-permissions" class="admin-only">
+        <div class="cards">
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Role</th>
+              <th>Can View Inventory</th>
+              <th>Can Edit Inventory</th>
+              <th>Manage Alerts</th>
+              <th>Can View Sales</th>
+              <th>Can View Customers</th>
+              <th>Can Manage Accounts</th>
+            </tr>
+          </thead>
+          <tbody id="roles-matrix-body">
+            <tr>
+              <td colspan="8" class="text-muted">Loading role matrix…</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Recent Activity</h3>
+        <div class="activity-log">
+          <div class="activity-item">
+            <span class="activity-time">2 hours ago</span>
+            <span class="activity-user">Admin 2</span>
+            <span class="activity-action">Updated product quantity for Widget A</span>
+          </div>
+          <div class="activity-item">
+            <span class="activity-time">4 hours ago</span>
+            <span class="activity-user">Staff 1</span>
+            <span class="activity-action">Modified retail price for Product B</span>
+          </div>
+          <div class="activity-item">
+            <span class="activity-time">1 day ago</span>
+            <span class="activity-user">Admin 1</span>
+            <span class="activity-action">Added new product to inventory</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- New Account Signup Form -->
+      <div id="signup-form" class="signup-form" style="display: none;">
+        <h3>Create New Admin/Staff Account</h3>
+        <form id="new-account-form">
+          <div class="form-group">
+            <label for="new-username">Username:</label>
+            <input type="text" id="new-username" required>
+          </div>
+          <div class="form-group">
+            <label for="new-email">Email:</label>
+            <input type="email" id="new-email" required>
+          </div>
+          <div class="form-group">
+            <label for="new-role">Role:</label>
+            <select id="new-role" required>
+              <option value="admin">Admin</option>
+              <option value="manager">Manager</option>
+              <option value="regularUser">Regular User</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="new-password">Password:</label>
+            <input type="password" id="new-password" required>
+          </div>
+          <div class="form-group">
+            <label for="confirm-password">Confirm Password:</label>
+            <input type="password" id="confirm-password" required>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn">Create Account</button>
+            <button type="button" id="cancel-signup" class="btn btn-secondary">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="admin-profile" class="section">
+      <h1>Admin Profile</h1>
+      <div class="profile-grid">
+        <div class="profile-card">
+          <h2>Account Overview</h2>
+          <ul class="profile-details">
+            <li><span>Full Name</span><strong id="profile-summary-name">—</strong></li>
+            <li><span>Email</span><strong id="profile-summary-email">—</strong></li>
+            <li><span>Role</span><strong id="profile-summary-role">—</strong></li>
+            <li><span>Phone</span><strong id="profile-summary-phone">—</strong></li>
+            <li><span>Timezone</span><strong id="profile-summary-timezone">—</strong></li>
+            <li><span>Last Login</span><strong id="profile-summary-last-login">—</strong></li>
+          </ul>
+        </div>
+        <div class="profile-card">
+          <h2>Edit Details & Preferences</h2>
+          <form id="admin-profile-form">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="profile-name">Full Name</label>
+                <input type="text" id="profile-name" required>
+              </div>
+              <div class="form-group">
+                <label for="profile-email">Email</label>
+                <input type="email" id="profile-email" disabled>
+              </div>
+              <div class="form-group">
+                <label for="profile-phone">Phone</label>
+                  <input type="tel" id="profile-phone" placeholder="+82 10-1234-5678">
+              </div>
+              <div class="form-group">
+                <label for="profile-timezone">Timezone</label>
+                <select id="profile-timezone">
+                  <option value="Asia/Seoul">Asia/Seoul</option>
+                  <option value="Asia/Tokyo">Asia/Tokyo</option>
+                  <option value="Asia/Singapore">Asia/Singapore</option>
+                  <option value="America/Los_Angeles">America/Los Angeles</option>
+                  <option value="Europe/London">Europe/London</option>
+                </select>
+              </div>
+            </div>
+            <div class="preferences">
+              <label class="toggle">
+                <input type="checkbox" id="pref-low-stock">
+                <span>Low Stock Notifications</span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="pref-reservation">
+                <span>Reservation Alerts</span>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn">Save Changes</button>
+              <button type="reset" class="btn btn-secondary" id="profile-reset-btn">Reset</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+  
+  <script src="auth.js"></script>
+  <script src="inventory-utils.js"></script>
+  <script src="admin.js"></script>
+  <script src="account-management.js"></script>
+  <script>
+    // Admin Dashboard JavaScript
+    (function(){
+      var auth = window.KSurplusAuth;
+      var inventoryUtils = window.InventoryUtils;
+      var adminSession = (window.AdminShell && window.AdminShell.getSession && window.AdminShell.getSession()) || null;
+      if (!adminSession && auth) {
+        try {
+          adminSession = auth.requireAdmin(['superAdmin','admin','manager','regularUser']);
+        } catch(e) {
+          window.location.replace('login.html');
+          return;
+        }
+      }
+      if (!adminSession || !adminSession.user) {
+        window.location.replace('login.html');
+        return;
+      }
+      var currentUser = adminSession.user;
+      var permissions = adminSession.permissions || {};
+      var canEditInventory = !!(permissions.inventory && permissions.inventory.edit);
+      var canEditProfile = !!(permissions.profile && permissions.profile.edit);
+      var roleMap = auth && auth.ROLE_DEFINITIONS ? auth.ROLE_DEFINITIONS : {};
+
+      // Initialize products array - will be loaded from localStorage
+      var products = [];
+      var originalProductStock = {}; // Track original stock values
+      var pendingStockChanges = {};
+      var hasUnsavedInventoryChanges = false;
+      var API_BASE_URL = (window.APP_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+      var DEFAULT_PRODUCT_IMAGE = 'https://via.placeholder.com/70?text=No+Image';
+
+      function resolveProductImage(rawImageValue) {
+        if (rawImageValue === null || rawImageValue === undefined) {
+          return DEFAULT_PRODUCT_IMAGE;
+        }
+        var value = String(rawImageValue).trim();
+        if (!value || value === 'null' || value === 'undefined') {
+          return DEFAULT_PRODUCT_IMAGE;
+        }
+        if (/^(data:|blob:|https?:\/\/)/i.test(value)) {
+          return value;
+        }
+        var normalizedBase = API_BASE_URL;
+        var normalizedPath = value.replace(/^\/+/, '');
+        return normalizedBase + '/' + normalizedPath;
+      }
+      
+      function getProductById(productId) {
+        return products.find(function(product) {
+          return product.id === productId;
+        }) || null;
+      }
+
+      function getDisplayStock(product) {
+        if (!product) return 0;
+        return Object.prototype.hasOwnProperty.call(pendingStockChanges, product.id)
+          ? pendingStockChanges[product.id]
+          : product.stock;
+      }
+
+      function getDisplayStockById(productId) {
+        if (Object.prototype.hasOwnProperty.call(pendingStockChanges, productId)) {
+          return pendingStockChanges[productId];
+        }
+        var product = getProductById(productId);
+        return product ? product.stock : 0;
+      }
+
+      function updateUnsavedState() {
+        hasUnsavedInventoryChanges = Object.keys(pendingStockChanges).length > 0;
+        var banner = document.getElementById('inventory-unsaved-banner');
+        if (banner) {
+          banner.hidden = !hasUnsavedInventoryChanges;
+        }
+      }
+
+      function syncRowDirtyState(productId) {
+        var row = document.querySelector('tr[data-product-id="' + productId + '"]');
+        var hasPending = Object.prototype.hasOwnProperty.call(pendingStockChanges, productId);
+        if (row) {
+          row.classList.toggle('dirty', hasPending);
+        }
+        var saveBtn = document.querySelector('[data-save-product="' + productId + '"]');
+        if (saveBtn) {
+          saveBtn.classList.toggle('dirty', hasPending);
+          saveBtn.disabled = !hasPending;
+        }
+      }
+
+      function setPendingStockValue(productId, newStock) {
+        var product = getProductById(productId);
+        if (!product) return;
+        var baseStock = product.stock;
+        if (newStock === baseStock) {
+          delete pendingStockChanges[productId];
+        } else {
+          pendingStockChanges[productId] = newStock;
+        }
+        syncRowDirtyState(productId);
+        updateUnsavedState();
+      }
+
+      function getProductsSnapshot() {
+        return products.map(function(product) {
+          return Object.assign({}, product, {
+            stock: getDisplayStock(product)
+          });
+        });
+      }
+
+      // Load products from localStorage on page load (fallback)
+      var savedProducts = localStorage.getItem('products');
+      if (savedProducts) {
+        products = JSON.parse(savedProducts);
+        products.forEach(function(product) {
+          originalProductStock[product.id] = product.stock;
+          product.image = resolveProductImage(product.image);
+        });
+        pendingStockChanges = {};
+        updateUnsavedState();
+      }
+
+      // Safely load reservations from localStorage to avoid TypeErrors
+      var reservations = [];
+      try {
+        var savedReservations = JSON.parse(localStorage.getItem('reservations') || '[]');
+        reservations = Array.isArray(savedReservations) ? savedReservations : [];
+      } catch (error) {
+        console.warn('Invalid reservations data detected, resetting cache:', error);
+        reservations = [];
+      }
+
+      // Fetch latest products from the API so logging out/in keeps data in sync
+      function loadProductsFromServer() {
+        fetch('http://localhost:3000/api/products')
+          .then(function(response) {
+            return response.json();
+          })
+          .then(function(apiProducts) {
+            if (!Array.isArray(apiProducts)) {
+              console.warn('Unexpected products response, falling back to localStorage');
+              return;
+            }
+
+            products = apiProducts.map(function(apiProduct) {
+              var localId = 'p' + apiProduct.id;
+              originalProductStock[localId] = apiProduct.stock_quantity;
+              var resolvedImage = resolveProductImage(apiProduct.image_url || apiProduct.image);
+              return {
+                id: localId,
+                name: apiProduct.name,
+                brand: apiProduct.brand,
+                category: apiProduct.category_name || 'Uncategorized',
+                size: apiProduct.size,
+                condition: apiProduct.condition_grade,
+                price: parseFloat(apiProduct.retail_price),
+                originalPrice: apiProduct.original_price ? parseFloat(apiProduct.original_price) : null,
+                stock: apiProduct.stock_quantity,
+                availability: (apiProduct.stock_quantity || 0) > 0 ? 'In Stock' : 'Out of Stock',
+                image: resolvedImage
+              };
+            });
+
+            localStorage.setItem('products', JSON.stringify(products));
+            pendingStockChanges = {};
+            updateUnsavedState();
+            renderInventory();
+            updateLowStockAlerts();
+          })
+          .catch(function(error) {
+            console.error('Failed to load products from server. Using cached data.', error);
+          });
+      }
+
+      function enforceSectionAccess(){
+        var inventorySection = document.getElementById('inventory');
+        var inventoryRestricted = document.getElementById('inventory-restricted');
+        var salesSection = document.getElementById('sales');
+        var customersSection = document.getElementById('customers');
+        var accountSection = document.getElementById('account-management');
+        var reservationsSection = document.getElementById('reservations');
+        var profileNav = document.querySelector('a[href="#admin-profile"]');
+        var accountNav = document.querySelector('a[href="#account-management"]');
+        var salesNav = document.querySelector('a[href="#sales"]');
+        var customersNav = document.querySelector('a[href="#customers"]');
+        var addProductBtn = document.getElementById('add-product-btn');
+
+        var canViewInventory = !(permissions.inventory && permissions.inventory.view === false);
+        canEditInventory = !!(permissions.inventory && permissions.inventory.edit);
+        var canViewSales = !!(permissions.sales && permissions.sales.view);
+        var canViewCustomers = !!(permissions.customers && permissions.customers.view);
+        var canManageAccounts = !!(permissions.accounts && permissions.accounts.manage);
+
+        if (inventorySection && inventoryRestricted) {
+          inventoryRestricted.hidden = canViewInventory;
+          inventorySection.querySelectorAll('.inventory-actions, .cards, table, #low-stock-section, #low-stock-alert-banner').forEach(function(el){
+            el.style.display = canViewInventory ? '' : 'none';
+          });
+        }
+
+        if (salesSection) {
+          salesSection.style.display = canViewSales ? '' : 'none';
+          if (salesNav) salesNav.parentElement.style.display = canViewSales ? '' : 'none';
+        }
+
+        if (customersSection) {
+          customersSection.style.display = canViewCustomers ? '' : 'none';
+          if (customersNav) customersNav.parentElement.style.display = canViewCustomers ? '' : 'none';
+        }
+
+        if (accountSection) {
+          accountSection.style.display = canManageAccounts ? '' : 'none';
+          if (accountNav) accountNav.parentElement.style.display = canManageAccounts ? '' : 'none';
+        }
+
+        canEditProfile = !!(permissions.profile && permissions.profile.edit);
+        var profileSection = document.getElementById('admin-profile');
+        if (profileSection) {
+          profileSection.style.display = canEditProfile ? '' : 'none';
+        }
+        if (profileNav) {
+          profileNav.parentElement.style.display = permissions.profile && permissions.profile.edit ? '' : 'none';
+        }
+
+        document.body.dataset.canEditInventory = canEditInventory ? 'true' : 'false';
+        // Allow add product button to work - permissions check happens on form submission
+        // Don't disable the button, just check permissions when submitting
+        if (addProductBtn) {
+          // Only disable if explicitly denied, not if permission is undefined
+          var isExplicitlyDenied = permissions.inventory && permissions.inventory.edit === false;
+          addProductBtn.disabled = isExplicitlyDenied;
+          addProductBtn.classList.toggle('disabled', isExplicitlyDenied);
+        }
+      }
+
+      enforceSectionAccess();
+      loadProductsFromServer();
+
+      function applyInventoryEditState(){
+        var qtyInputs = document.querySelectorAll('#inventory .qty-input');
+        qtyInputs.forEach(function(input){
+          input.readOnly = !canEditInventory;
+        });
+        var stepButtons = document.querySelectorAll('#inventory .stepper-btn');
+        stepButtons.forEach(function(btn){
+          btn.disabled = !canEditInventory;
+          btn.classList.toggle('disabled', !canEditInventory);
+        });
+        var actionButtons = document.querySelectorAll('#low-stock-section .btn');
+        actionButtons.forEach(function(btn){
+          btn.disabled = !canEditInventory;
+          btn.classList.toggle('disabled', !canEditInventory);
+        });
+      }
+
+      // Low Stock Threshold (configurable)
+      const LOW_STOCK_THRESHOLD = (inventoryUtils && inventoryUtils.getThreshold()) || 5;
+
+      // Check for low stock items
+      function getLowStockItems() {
+        var snapshot = getProductsSnapshot();
+        if (inventoryUtils && inventoryUtils.findLowStock) {
+          return inventoryUtils.findLowStock(snapshot, LOW_STOCK_THRESHOLD);
+        }
+        return snapshot.filter(function(product) {
+          return product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD;
+        });
+      }
+
+      // Update low stock alerts
+      function updateLowStockAlerts() {
+        var lowStockItems = getLowStockItems();
+        var lowStockCount = lowStockItems.length;
+        
+        // Update sidebar badge
+        var sidebarBadge = document.getElementById('sidebar-low-stock-badge');
+        if (sidebarBadge) {
+          if (lowStockCount > 0) {
+            sidebarBadge.textContent = lowStockCount;
+            sidebarBadge.style.display = 'inline-block';
+          } else {
+            sidebarBadge.style.display = 'none';
+          }
+        }
+        
+        // Update alert banner
+        var alertBanner = document.getElementById('low-stock-alert-banner');
+        var lowStockCountSpan = document.getElementById('low-stock-count');
+        if (alertBanner && lowStockCountSpan) {
+          if (lowStockCount > 0) {
+            lowStockCountSpan.textContent = lowStockCount;
+            alertBanner.style.display = 'block';
+          } else {
+            alertBanner.style.display = 'none';
+          }
+        }
+        
+        // Update low stock items count in cards
+        var lowStockItemsCount = document.getElementById('low-stock-items-count');
+        if (lowStockItemsCount) {
+          lowStockItemsCount.textContent = lowStockCount;
+          var isClear = lowStockCount === 0;
+          lowStockItemsCount.classList.toggle('low-stock-clear', isClear);
+          lowStockItemsCount.classList.toggle('low-stock-alert', !isClear);
+        }
+        
+        // Render low stock items section
+        renderLowStockItems(lowStockItems);
+        
+        // Show low stock section if there are items
+        var lowStockSection = document.getElementById('low-stock-section');
+        if (lowStockSection) {
+          lowStockSection.style.display = lowStockCount > 0 ? 'block' : 'none';
+        }
+
+        if (inventoryUtils && inventoryUtils.evaluateAlerts) {
+          var snapshotForAlerts = getProductsSnapshot();
+          inventoryUtils.evaluateAlerts(snapshotForAlerts, function(alerts){
+            alerts.forEach(function(alert){
+              var type = alert.severity === 'critical' ? 'warning' : 'info';
+              showLowStockNotification(alert.name + ' is running low (' + alert.stock + ' left).', type);
+            });
+          });
+        }
+      }
+
+      // Render low stock items
+      function renderLowStockItems(lowStockItems) {
+        var grid = document.getElementById('low-stock-items-grid');
+        if (!grid) return;
+        
+        if (lowStockItems.length === 0) {
+          grid.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 20px;">No low stock items. All products are well-stocked!</p>';
+          return;
+        }
+        
+        grid.innerHTML = '';
+        lowStockItems.forEach(function(product) {
+          var itemCard = document.createElement('div');
+          itemCard.className = 'low-stock-item-card';
+          var productImage = resolveProductImage(product.image);
+          var stockMeta = inventoryUtils ? inventoryUtils.getStockMeta(product.stock, LOW_STOCK_THRESHOLD) : {
+            percentage: Math.max(5, Math.min(100, (product.stock / LOW_STOCK_THRESHOLD) * 100)),
+            severity: product.stock <= 2 ? 'critical' : 'warning'
+          };
+          var restockDisabled = canEditInventory ? '' : 'disabled';
+          
+          itemCard.innerHTML = `
+            <div class="low-stock-item-image">
+              <img src="${productImage}" alt="${product.name}" onerror="this.onerror=null;this.src='${DEFAULT_PRODUCT_IMAGE}';">
+            </div>
+            <div class="low-stock-item-details">
+              <h3>${product.name}</h3>
+              <p class="low-stock-item-info">${product.brand} • ${product.category}</p>
+              <div class="low-stock-progress">
+                <div class="low-stock-progress-bar">
+                  <div class="low-stock-progress-fill ${stockMeta.severity}" style="width: ${stockMeta.percentage}%"></div>
+                </div>
+                <span class="low-stock-quantity">${product.stock} / ${LOW_STOCK_THRESHOLD} remaining</span>
+              </div>
+              <div class="low-stock-actions">
+                <button class="btn btn-small" ${restockDisabled} onclick="updateQuantity('${product.id}', 10)">Restock +10</button>
+                <button class="btn btn-small btn-secondary" ${restockDisabled} onclick="updateQuantity('${product.id}', 20)">Restock +20</button>
+              </div>
+            </div>
+          `;
+          grid.appendChild(itemCard);
+        });
+      }
+
+      function triggerQuantityStep(button){
+        if (!button || button.disabled) return;
+        var productId = button.getAttribute('data-product-id');
+        var step = parseInt(button.getAttribute('data-step'), 10);
+        if (!productId || Number.isNaN(step)) return;
+        updateQuantity(productId, step);
+      }
+
+      function bindQuantitySteppers(){
+        var tableBody = document.getElementById('inventory-table-body');
+        if (!tableBody) return;
+
+        tableBody.addEventListener('pointerdown', function(event){
+          var button = event.target.closest('.stepper-btn');
+          if (!button || button.disabled) return;
+          if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+            event.preventDefault();
+            button.dataset.skipClick = 'true';
+            triggerQuantityStep(button);
+          }
+        }, { passive: false });
+
+        tableBody.addEventListener('click', function(event){
+          var button = event.target.closest('.stepper-btn');
+          if (!button || button.disabled) return;
+          if (button.dataset.skipClick === 'true') {
+            delete button.dataset.skipClick;
+            return;
+          }
+          event.preventDefault();
+          triggerQuantityStep(button);
+        });
+
+        tableBody.addEventListener('keydown', function(event){
+          if (!event.target.classList.contains('stepper-btn')) return;
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          triggerQuantityStep(event.target);
+        });
+
+        tableBody.addEventListener('input', function(event){
+          var input = event.target.closest('.qty-input');
+          if (!input || input.readOnly) return;
+          handleManualQuantityInput(input);
+        });
+
+        tableBody.addEventListener('change', function(event){
+          var input = event.target.closest('.qty-input');
+          if (!input || input.readOnly) return;
+          handleManualQuantityInput(input);
+        });
+      }
+
+      function handleManualQuantityInput(inputElement) {
+        if (!canEditInventory || !inputElement) return;
+        var productId = inputElement.getAttribute('data-product-id');
+        if (!productId) return;
+        var rawValue = parseInt(inputElement.value, 10);
+        var sanitizedValue = Number.isNaN(rawValue) ? 0 : Math.max(0, rawValue);
+        inputElement.value = sanitizedValue;
+        setPendingStockValue(productId, sanitizedValue);
+        updateInventoryStats();
+        updateLowStockAlerts();
+      }
+
+      // Render inventory table
+      function renderInventory(){
+        var tbody = document.getElementById('inventory-table-body');
+        if (!tbody) return;
+
+        if (products.length === 0){
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#6b7280;">No products found</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = '';
+        products.forEach(function(product){
+          // Track original stock if not already tracked
+          if (!originalProductStock.hasOwnProperty(product.id)) {
+            originalProductStock[product.id] = product.stock;
+          }
+          
+          var row = document.createElement('tr');
+          row.className = 'inventory-row';
+          row.dataset.productId = product.id;
+          var currentStock = getDisplayStock(product);
+          var productImage = resolveProductImage(product.image);
+          var stockMeta = inventoryUtils ? inventoryUtils.getStockMeta(currentStock, LOW_STOCK_THRESHOLD) : {
+            label: currentStock > 10 ? 'In Stock' : currentStock > 0 ? 'Low Stock' : 'Out of Stock',
+            className: currentStock > 10 ? 'ok' : currentStock > 0 ? 'warning' : 'danger',
+            status: currentStock > 0 ? (currentStock <= LOW_STOCK_THRESHOLD ? 'low' : 'high') : 'out'
+          };
+          var wholesalePrice = Math.round(product.price * 0.7 * 100) / 100; // 70% of retail price
+          var lowStockIndicator = (stockMeta.status === 'low' || stockMeta.status === 'out') ? '<span class="low-stock-indicator" title="Low Stock Alert">⚠️</span>' : '';
+          var stepperDisabled = canEditInventory ? '' : 'disabled';
+          var readOnlyAttr = canEditInventory ? '' : 'readonly';
+          var hasPendingChange = Object.prototype.hasOwnProperty.call(pendingStockChanges, product.id);
+          var saveBtnDirtyClass = hasPendingChange ? ' dirty' : '';
+          var saveBtnDisabledAttr = hasPendingChange ? '' : 'disabled';
+          
+          row.innerHTML = `
+            <td>
+              <img src="${productImage}" alt="${product.name}" style="width: 70px; height: 70px; object-fit: cover; border-radius: 6px;" onerror="this.onerror=null;this.src='${DEFAULT_PRODUCT_IMAGE}';">
+            </td>
+            <td>
+              <div style="font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
+                ${product.name} ${lowStockIndicator}
+              </div>
+              <div style="font-size: 0.85rem; color: #6b7280;">${product.brand} - ${product.category}</div>
+            </td>
+            <td>
+              <div class="stepper">
+                <button type="button" class="stepper-btn" data-step="-1" data-product-id="${product.id}" ${stepperDisabled} aria-label="Decrease ${product.name} quantity">-</button>
+                <input class="qty-input" type="number" value="${currentStock}" min="0" id="qty-${product.id}" data-product-id="${product.id}" ${readOnlyAttr}>
+                <button type="button" class="stepper-btn" data-step="1" data-product-id="${product.id}" ${stepperDisabled} aria-label="Increase ${product.name} quantity">+</button>
+              </div>
+            </td>
+            <td><span class="badge ${stockMeta.className}" data-stock-status>${stockMeta.label}</span></td>
+            <td style="font-weight: 600; color: #dc2626;">$${product.price}</td>
+            <td style="font-weight: 600; color: #059669;">$${wholesalePrice}</td>
+            <td>
+              <button class="btn-small btn-success${saveBtnDirtyClass}" data-save-product="${product.id}" onclick="saveProductChanges('${product.id}')" ${stepperDisabled} ${saveBtnDisabledAttr} style="margin-top: 4px;">💾 Save</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+          syncRowDirtyState(product.id);
+        });
+        
+        // Update stats, alerts, and permissions
+        updateInventoryStats();
+        updateLowStockAlerts();
+        applyInventoryEditState();
+      }
+
+      // Update inventory statistics
+      function updateInventoryStats() {
+        var totalProducts = products.length;
+        var inventoryValue = products.reduce(function(sum, product) {
+          return sum + (product.price * getDisplayStock(product));
+        }, 0);
+        
+        var totalProductsCount = document.getElementById('total-products-count');
+        var inventoryValueSpan = document.getElementById('inventory-value');
+        
+        if (totalProductsCount) {
+          totalProductsCount.textContent = totalProducts;
+        }
+        if (inventoryValueSpan) {
+          inventoryValueSpan.textContent = '$' + inventoryValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+      }
+
+      // Update product quantity
+      window.updateQuantity = function(productId, change){
+        if (!canEditInventory) {
+          alert('You do not have permission to update inventory quantities.');
+          return;
+        }
+        var product = getProductById(productId);
+        if (product) {
+          var oldStock = getDisplayStock(product);
+          var newStock = Math.max(0, oldStock + change);
+          setPendingStockValue(productId, newStock);
+          
+          // Update the input field value
+          var qtyInput = document.getElementById('qty-' + productId);
+          if (qtyInput) {
+            qtyInput.value = newStock;
+          }
+          
+          // Check if stock crossed threshold and show notification
+          var wasLowStock = oldStock > 0 && oldStock <= LOW_STOCK_THRESHOLD;
+          var isLowStock = newStock > 0 && newStock <= LOW_STOCK_THRESHOLD;
+          
+          if (wasLowStock && !isLowStock && change > 0) {
+            showLowStockNotification(product.name + ' has been restocked above threshold!', 'success');
+          } else if (!wasLowStock && isLowStock && change < 0) {
+            showLowStockNotification(product.name + ' is now running low on stock!', 'warning');
+          }
+          
+          updateInventoryStats();
+          updateLowStockAlerts();
+        }
+      };
+      
+      // Save product changes with reason
+      window.saveProductChanges = function(productId) {
+        if (!canEditInventory) {
+          alert('You do not have permission to save product changes.');
+          return;
+        }
+        
+        var product = products.find(p => p.id === productId);
+        if (!product) {
+          alert('Product not found.');
+          return;
+        }
+        
+        // Get current stock from input field
+        var qtyInput = document.getElementById('qty-' + productId);
+        var newStock = qtyInput ? parseInt(qtyInput.value) : product.stock;
+        
+        if (isNaN(newStock) || newStock < 0) {
+          alert('Please enter a valid stock quantity.');
+          return;
+        }
+        
+        var originalStock = originalProductStock[productId] || product.stock;
+        var stockChange = newStock - originalStock;
+        
+        if (stockChange === 0) {
+          alert('No changes to save.');
+          return;
+        }
+        
+        // Prompt for purpose/reason
+        var reasonOptions = ['restock', 'adjustment', 'sale', 'return', 'reservation'];
+        var reasonText = prompt(
+          'What is the purpose of this change?\n\n' +
+          'Options: restock, adjustment, sale, return, reservation\n' +
+          'Or enter a custom reason:',
+          stockChange > 0 ? 'restock' : 'adjustment'
+        );
+        
+        if (reasonText === null) {
+          return; // User cancelled
+        }
+        
+        reasonText = reasonText.trim().toLowerCase();
+        if (!reasonText) {
+          alert('Please provide a reason for this change.');
+          return;
+        }
+        
+        // Validate reason (use 'adjustment' if not in enum)
+        var validReason = reasonOptions.includes(reasonText) ? reasonText : 'adjustment';
+        
+        // Extract database product ID
+        var dbProductId = productId.toString().startsWith('p') ? productId.toString().substring(1) : productId;
+        var numericProductId = parseInt(dbProductId, 10);
+        if (isNaN(numericProductId)) {
+          alert('Unable to determine database ID for this product.');
+          return;
+        }
+        
+        // First, get the product from database to get category_id
+        fetch('http://localhost:3000/api/products/' + numericProductId)
+          .then(function(response) {
+            return response.json();
+          })
+          .then(function(dbProduct) {
+            // Get category_id from database product or look it up
+            var categoryId = dbProduct.category_id;
+            
+            // If no category_id, try to get it from category name
+            if (!categoryId && product.category) {
+              return fetch('http://localhost:3000/api/categories')
+                .then(function(response) {
+                  return response.json();
+                })
+                .then(function(categories) {
+                  var foundCategory = categories.find(function(cat) {
+                    return cat.name === product.category;
+                  });
+                  return foundCategory ? foundCategory.id : null;
+                });
+            }
+            return categoryId;
+          })
+          .then(function(categoryId) {
+            // Update product in database
+            return fetch('http://localhost:3000/api/products/' + numericProductId, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                name: product.name,
+                brand: product.brand,
+                category_id: categoryId,
+                size: product.size,
+                condition_grade: product.condition || 'New',
+                retail_price: product.price,
+                original_price: product.originalPrice || null,
+                stock_quantity: newStock,
+                low_stock_threshold: 5
+              })
+            });
+          })
+          .then(function(response) {
+            return response.json().then(function(data) {
+              if (!response.ok) {
+                throw new Error(data.error || 'Failed to update product');
+              }
+              return data;
+            });
+          })
+          .then(function(result) {
+            // Log inventory movement
+            return fetch('http://localhost:3000/api/inventory/movements', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              product_id: numericProductId,
+              change_qty: stockChange,
+              reason: validReason,
+              reference_type: 'manual_update',
+              reference_id: productId
+            })
+          });
+        })
+        .then(function(response) {
+          return response.json();
+        })
+        .then(function() {
+          // Update local product
+          product.stock = newStock;
+          originalProductStock[productId] = newStock;
+          delete pendingStockChanges[productId];
+          syncRowDirtyState(productId);
+          updateUnsavedState();
+          localStorage.setItem('products', JSON.stringify(products));
+          
+          // Refresh inventory and history
+          renderInventory();
+          renderProductHistory(true); // Force refresh to show new entry
+          
+          alert('Product changes saved successfully!');
+        })
+        .catch(function(error) {
+          console.error('Error saving product:', error);
+          alert('Error saving product: ' + error.message);
+        });
+      };
+      
+      // Show low stock notification
+      function showLowStockNotification(message, type) {
+        var notification = document.createElement('div');
+        notification.className = 'low-stock-notification ' + type;
+        notification.innerHTML = `
+          <div class="notification-content">
+            <span class="notification-icon">${type === 'success' ? '✅' : type === 'info' ? 'ℹ️' : '⚠️'}</span>
+            <span class="notification-message">${message}</span>
+            <button class="notification-close" onclick="this.parentElement.parentElement.remove()">×</button>
+          </div>
+        `;
+        document.body.appendChild(notification);
+        
+        // Auto remove after 5 seconds
+        setTimeout(function() {
+          if (notification.parentElement) {
+            notification.remove();
+          }
+        }, 5000);
+      }
+
+      var profileForm = document.getElementById('admin-profile-form');
+      var profileResetBtn = document.getElementById('profile-reset-btn');
+
+      function populateProfileSection(){
+        if (!currentUser) return;
+        var roleLabel = roleMap[currentUser.role] ? roleMap[currentUser.role].label : currentUser.role;
+        var summaryName = document.getElementById('profile-summary-name');
+        var summaryEmail = document.getElementById('profile-summary-email');
+        var summaryRole = document.getElementById('profile-summary-role');
+        var summaryPhone = document.getElementById('profile-summary-phone');
+        var summaryTimezone = document.getElementById('profile-summary-timezone');
+        var summaryLastLogin = document.getElementById('profile-summary-last-login');
+        if (summaryName) summaryName.textContent = currentUser.name || '—';
+        if (summaryEmail) summaryEmail.textContent = currentUser.email || '—';
+        if (summaryRole) summaryRole.textContent = roleLabel;
+        if (summaryPhone) summaryPhone.textContent = currentUser.phone || '—';
+        if (summaryTimezone) summaryTimezone.textContent = currentUser.timezone || 'Asia/Seoul';
+        if (summaryLastLogin) summaryLastLogin.textContent = adminSession.issuedAt ? new Date(adminSession.issuedAt).toLocaleString() : 'Just now';
+
+        var profileNameInput = document.getElementById('profile-name');
+        var profileEmailInput = document.getElementById('profile-email');
+        var profilePhoneInput = document.getElementById('profile-phone');
+        var profileTimezoneSelect = document.getElementById('profile-timezone');
+        var prefLowStock = document.getElementById('pref-low-stock');
+        var prefReservation = document.getElementById('pref-reservation');
+        var settings = currentUser.settings || {};
+
+        if (profileNameInput) profileNameInput.value = currentUser.name || '';
+        if (profileEmailInput) profileEmailInput.value = currentUser.email || '';
+        if (profilePhoneInput) profilePhoneInput.value = currentUser.phone || '';
+        if (profileTimezoneSelect) profileTimezoneSelect.value = currentUser.timezone || 'Asia/Seoul';
+        if (prefLowStock) prefLowStock.checked = !!settings.notifyLowStock;
+        if (prefReservation) prefReservation.checked = !!settings.notifyReservation;
+      }
+
+      function gateProfileForm(){
+        if (!profileForm) return;
+        if (!canEditProfile) {
+          var inputs = profileForm.querySelectorAll('input, select, button');
+          inputs.forEach(function(el){
+            if (el && el.type !== 'reset') el.disabled = true;
+          });
+          if (!profileForm.querySelector('.form-note')) {
+            var notice = document.createElement('p');
+            notice.className = 'form-note';
+            notice.textContent = 'Profile editing is disabled for your role.';
+            profileForm.appendChild(notice);
+          }
+        }
+      }
+
+      if (profileForm) {
+        profileForm.addEventListener('submit', function(e){
+          e.preventDefault();
+          if (!canEditProfile) return;
+          var payload = {
+            name: (document.getElementById('profile-name').value || '').trim(),
+            phone: (document.getElementById('profile-phone').value || '').trim(),
+            timezone: document.getElementById('profile-timezone').value,
+            settings: {
+              notifyLowStock: document.getElementById('pref-low-stock').checked,
+              notifyReservation: document.getElementById('pref-reservation').checked
+            }
+          };
+          if (!payload.name) {
+            alert('Name cannot be empty.');
+            return;
+          }
+          try {
+            var updated = auth.updateUserProfile(currentUser.id, payload);
+            currentUser = updated;
+            adminSession.user = updated;
+            if (window.AdminContext) window.AdminContext.user = updated;
+            populateProfileSection();
+            var headerName = document.getElementById('current-user-name');
+            if (headerName) headerName.textContent = updated.name;
+            alert('Profile updated successfully.');
+          } catch(err) {
+            alert(err.message || 'Unable to update profile.');
+          }
+        });
+      }
+
+      if (profileResetBtn) {
+        profileResetBtn.addEventListener('click', function(e){
+          e.preventDefault();
+          populateProfileSection();
+        });
+      }
+
+      // Render reservations
+      function renderReservations(){
+        var tbody = document.getElementById('reservations-table-body');
+        if (!tbody) return;
+
+        if (reservations.length === 0){
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#6b7280;">No reservations found</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = '';
+        reservations.forEach(function(reservation){
+          var row = document.createElement('tr');
+          var statusClass = reservation.status.toLowerCase().replace(' ', '-');
+          
+          row.innerHTML = `
+            <td>
+              <img src="${reservation.productImage}" alt="${reservation.productName}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px;">
+            </td>
+            <td>
+              <div style="font-weight: 600; margin-bottom: 4px;">${reservation.productName}</div>
+              <div style="font-size: 0.85rem; color: #6b7280;">ID: ${reservation.productId}</div>
+            </td>
+            <td>Customer ${reservation.id.slice(-4)}</td>
+            <td style="font-weight: 600; color: #dc2626;">$${reservation.price}</td>
+            <td>
+              <div>${reservation.date}</div>
+              <div style="font-size: 0.85rem; color: #6b7280;">${reservation.time}</div>
+            </td>
+            <td><span class="badge ${statusClass}">${reservation.status}</span></td>
+            <td>
+              ${reservation.status === 'Pending' ? 
+                '<button class="btn-small btn-secondary" onclick="confirmReservation(\'' + reservation.id + '\')" style="margin-right: 8px;">✓ Confirm</button>' +
+                '<button class="btn-small btn-danger" onclick="declineReservation(\'' + reservation.id + '\')" style="margin-right: 8px;">✗ Decline</button>' +
+                '<button class="btn-small btn-warning" onclick="cancelReservation(\'' + reservation.id + '\')">⛔ Cancel</button>' :
+                reservation.status === 'Confirmed' ?
+                '<button class="btn-small btn-warning" onclick="cancelReservation(\'' + reservation.id + '\')">⛔ Cancel</button>' :
+                '<span class="text-muted">No actions</span>'
+              }
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+
+        // Update stats
+        var total = reservations.length;
+        var pending = reservations.filter(r => r.status === 'Pending').length;
+        var confirmed = reservations.filter(r => r.status === 'Confirmed').length;
+        var declined = reservations.filter(r => r.status === 'Declined').length;
+        var cancelled = reservations.filter(r => r.status === 'Cancelled').length;
+
+        document.getElementById('total-reservations').textContent = total;
+        document.getElementById('pending-reservations').textContent = pending;
+        document.getElementById('confirmed-reservations').textContent = confirmed;
+        document.getElementById('declined-reservations').textContent = declined;
+        document.getElementById('cancelled-reservations').textContent = cancelled;
+      }
+
+      // Confirm reservation
+      window.confirmReservation = function(reservationId){
+        var reservation = reservations.find(r => r.id === reservationId);
+        if (reservation) {
+          reservation.status = 'Confirmed';
+          
+          // Generate receipt
+          if (!reservation.receiptGenerated) {
+            reservation.receiptGenerated = true;
+            reservation.receiptNumber = 'RCP-' + Date.now().toString().slice(-6);
+            reservation.confirmedDate = new Date().toISOString();
+            reservation.pickupExpiration = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(); // 3 days to pickup
+          }
+          
+          localStorage.setItem('reservations', JSON.stringify(reservations));
+          renderReservations();
+          renderCharts();
+          
+          // Show success message
+          alert(`Reservation confirmed! Receipt #${reservation.receiptNumber} generated. Customer can now pick up the item.`);
+        }
+      };
+
+      // Decline reservation
+      window.declineReservation = function(reservationId){
+        var reservation = reservations.find(r => r.id === reservationId);
+        if (reservation) {
+          reservation.status = 'Declined';
+          localStorage.setItem('reservations', JSON.stringify(reservations));
+          renderReservations();
+          renderCharts();
+        }
+      };
+
+      // Cancel reservation
+      window.cancelReservation = function(reservationId){
+        var reservation = reservations.find(r => r.id === reservationId);
+        if (reservation) {
+          if (confirm('Are you sure you want to cancel this reservation?')) {
+            reservation.status = 'Cancelled';
+            localStorage.setItem('reservations', JSON.stringify(reservations));
+            renderReservations();
+            renderCharts();
+          }
+        }
+      };
+
+      // Get current timeframe for sales
+      function getCurrentSalesTimeframe(){
+        var activeTab = document.querySelector('#sales .tab.active');
+        return activeTab ? activeTab.getAttribute('data-timeframe') : 'daily';
+      }
+
+      // Get chart data based on timeframe
+      function getChartData(timeframe){
+        var data = {
+          daily: {
+            topProducts: { labels: ['Samsung Galaxy S21', 'LG OLED TV', 'Korean Beauty Set', 'Hyundai Parts', 'Korean Hanbok'], data: [3, 2, 8, 4, 1] },
+            categories: { labels: ['Electronics', 'Beauty', 'Accessories', 'Clothing'], data: [8, 12, 6, 4] },
+            salesTrend: { labels: ['6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM'], data: [2000, 3500, 4200, 3800, 5100, 2800] },
+            reservationStatus: { labels: ['Pending', 'Confirmed', 'Declined', 'Cancelled'], data: [2, 5, 1, 0] }
+          },
+          weekly: {
+            topProducts: { labels: ['Samsung Galaxy S21', 'LG OLED TV', 'Korean Beauty Set', 'Hyundai Parts', 'Korean Hanbok'], data: [18, 12, 35, 22, 8] },
+            categories: { labels: ['Electronics', 'Beauty', 'Accessories', 'Clothing'], data: [45, 35, 25, 20] },
+            salesTrend: { labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], data: [12000, 15000, 18000, 16000, 20000, 25000, 18000] },
+            reservationStatus: { labels: ['Pending', 'Confirmed', 'Declined', 'Cancelled'], data: [8, 25, 3, 2] }
+          },
+          monthly: {
+            topProducts: { labels: ['Samsung Galaxy S21', 'LG OLED TV', 'Korean Beauty Set', 'Hyundai Parts', 'Korean Hanbok'], data: [75, 48, 140, 88, 32] },
+            categories: { labels: ['Electronics', 'Beauty', 'Accessories', 'Clothing'], data: [180, 140, 100, 80] },
+            salesTrend: { labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'], data: [48000, 52000, 58000, 62000] },
+            reservationStatus: { labels: ['Pending', 'Confirmed', 'Declined', 'Cancelled'], data: [25, 100, 8, 5] }
+          },
+          yearly: {
+            topProducts: { labels: ['Samsung Galaxy S21', 'LG OLED TV', 'Korean Beauty Set', 'Hyundai Parts', 'Korean Hanbok'], data: [900, 576, 1680, 1056, 384] },
+            categories: { labels: ['Electronics', 'Beauty', 'Accessories', 'Clothing'], data: [2160, 1680, 1200, 960] },
+            salesTrend: { labels: ['Q1', 'Q2', 'Q3', 'Q4'], data: [180000, 200000, 220000, 240000] },
+            reservationStatus: { labels: ['Pending', 'Confirmed', 'Declined', 'Cancelled'], data: [300, 1200, 96, 60] }
+          }
+        };
+        return data[timeframe] || data.daily;
+      }
+
+      // Render charts
+      function renderCharts(){
+        var timeframe = getCurrentSalesTimeframe();
+        var chartData = getChartData(timeframe);
+        
+        // Destroy existing charts
+        Chart.helpers.each(Chart.instances, function(instance) {
+          instance.destroy();
+        });
+
+        // Top Products Chart
+        var topProductsCtx = document.getElementById('topProductsChart');
+        if (topProductsCtx) {
+          new Chart(topProductsCtx, {
+            type: 'bar',
+            data: {
+              labels: chartData.topProducts.labels,
+              datasets: [{
+                label: 'Sales Count',
+                data: chartData.topProducts.data,
+                backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+              }]
+            },
+            options: {
+              responsive: true,
+              plugins: {
+                legend: {
+                  display: false
+                }
+              }
+            }
+          });
+        }
+
+        // Category Chart
+        var categoryCtx = document.getElementById('categoryChart');
+        if (categoryCtx) {
+          new Chart(categoryCtx, {
+            type: 'doughnut',
+            data: {
+              labels: chartData.categories.labels,
+              datasets: [{
+                data: chartData.categories.data,
+                backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444']
+              }]
+            },
+            options: {
+              responsive: true
+            }
+          });
+        }
+
+        // Sales Trend Chart
+        var salesTrendCtx = document.getElementById('salesTrendChart');
+        if (salesTrendCtx) {
+          new Chart(salesTrendCtx, {
+            type: 'line',
+            data: {
+              labels: chartData.salesTrend.labels,
+              datasets: [{
+                label: 'Sales ($)',
+                data: chartData.salesTrend.data,
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                tension: 0.4
+              }]
+            },
+            options: {
+              responsive: true,
+              plugins: {
+                legend: {
+                  display: false
+                }
+              }
+            }
+          });
+        }
+
+        // Reservation Status Chart
+        var reservationStatusCtx = document.getElementById('reservationStatusChart');
+        if (reservationStatusCtx) {
+          new Chart(reservationStatusCtx, {
+            type: 'pie',
+            data: {
+              labels: chartData.reservationStatus.labels,
+              datasets: [{
+                data: chartData.reservationStatus.data,
+                backgroundColor: ['#f59e0b', '#10b981', '#ef4444', '#6b7280']
+              }]
+            },
+            options: {
+              responsive: true
+            }
+          });
+        }
+      }
+
+      // Add Product Modal functionality
+      var addProductBtn = document.getElementById('add-product-btn');
+      var addProductModal = document.getElementById('add-product-modal');
+      var closeModal = document.getElementById('close-modal');
+      var cancelAdd = document.getElementById('cancel-add');
+      var addProductForm = document.getElementById('add-product-form');
+      var imageInput = document.getElementById('product-image');
+      var imagePreview = document.getElementById('image-preview');
+
+      // Open modal
+      if (addProductBtn) {
+        addProductBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          console.log('Add product button clicked');
+          if (addProductModal) {
+          addProductModal.style.display = 'flex';
+            console.log('Modal should be visible now');
+          } else {
+            console.error('Modal element not found');
+          }
+        });
+      } else {
+        console.error('Add product button not found');
+      }
+
+      // Close modal
+      if (closeModal) {
+        closeModal.addEventListener('click', function() {
+          addProductModal.style.display = 'none';
+          addProductForm.reset();
+          imagePreview.innerHTML = '';
+        });
+      }
+
+      if (cancelAdd) {
+        cancelAdd.addEventListener('click', function() {
+          addProductModal.style.display = 'none';
+          addProductForm.reset();
+          imagePreview.innerHTML = '';
+        });
+      }
+
+      // Close modal when clicking outside
+      window.addEventListener('click', function(event) {
+        if (event.target === addProductModal) {
+          addProductModal.style.display = 'none';
+          addProductForm.reset();
+          imagePreview.innerHTML = '';
+        }
+      });
+
+      // Image preview
+      if (imageInput) {
+        imageInput.addEventListener('change', function(e) {
+          var file = e.target.files[0];
+          if (file) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+              imagePreview.innerHTML = '<img src="' + e.target.result + '" alt="Preview">';
+            };
+            reader.readAsDataURL(file);
+          }
+        });
+      }
+
+      // Add product form submission
+      if (addProductForm) {
+        addProductForm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          
+          console.log('Form submitted');
+          
+          // Check permissions
+          var canEdit = !!(permissions.inventory && permissions.inventory.edit);
+          if (permissions.inventory && permissions.inventory.edit === false) {
+            alert('You do not have permission to add products.');
+            return;
+          }
+          
+          // Get form values
+          var productData = {
+            name: document.getElementById('product-name').value,
+            brand: document.getElementById('product-brand').value,
+            category: document.getElementById('product-category').value,
+            size: document.getElementById('product-size').value,
+            condition: document.getElementById('product-condition').value,
+            price: parseFloat(document.getElementById('product-price').value),
+            originalPrice: parseFloat(document.getElementById('product-original-price').value),
+            stock: parseInt(document.getElementById('product-stock').value),
+            image: imagePreview.querySelector('img') ? imagePreview.querySelector('img').src : ''
+          };
+
+          // Disable submit button to prevent double submission
+          var submitBtn = addProductForm.querySelector('button[type="submit"]');
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Adding Product...';
+          }
+
+          // Save to database via API
+          fetch('http://localhost:3000/api/products', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(productData)
+          })
+          .then(function(response) {
+            // Some server errors (or wrong URL) return HTML instead of JSON.
+            // Guard against that so we don't get "Unexpected token <" errors.
+            var contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+              return response.text().then(function(text) {
+                console.error('Non-JSON response when adding product:', text.slice(0, 200));
+                var message = 'Server returned HTML instead of JSON. ' +
+                  'Make sure the Node server is running on http://localhost:3000 and that /api/products exists.';
+                throw new Error(message);
+              });
+            }
+
+            return response.json().then(function(data) {
+              if (!response.ok) {
+                throw new Error(data.error || 'Failed to add product');
+              }
+              return data;
+            });
+          })
+          .then(function(result) {
+            console.log('Product added to database:', result);
+            
+            // Also add to local products array for immediate display
+            var resolvedImage = resolveProductImage(productData.image);
+            var newProduct = {
+              id: 'p' + result.id,
+              name: productData.name,
+              brand: productData.brand,
+              category: productData.category,
+              size: productData.size,
+              condition: productData.condition,
+              price: productData.price,
+              originalPrice: productData.originalPrice,
+              stock: productData.stock,
+              availability: 'In Stock',
+              image: resolvedImage
+          };
+
+          products.push(newProduct);
+          localStorage.setItem('products', JSON.stringify(products));
+          
+          // Close modal and reset form
+          addProductModal.style.display = 'none';
+          addProductForm.reset();
+          imagePreview.innerHTML = '';
+          
+          // Show success message
+            alert('Product added successfully to database!');
+          
+          // Update inventory display if on inventory page
+            if (document.getElementById('inventory') && document.getElementById('inventory').classList.contains('active')) {
+              renderInventory();
+            }
+          })
+          .catch(function(error) {
+            console.error('Error adding product:', error);
+            alert('Error adding product: ' + error.message);
+          })
+          .finally(function() {
+            // Re-enable submit button
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Add Product';
+            }
+          });
+        });
+      }
+
+      // Update inventory display
+      function updateInventoryDisplay() {
+        // Reload products from localStorage to get latest data
+        var savedProducts = localStorage.getItem('products');
+        if (savedProducts) {
+          products = JSON.parse(savedProducts);
+        }
+        
+        // Update product count
+        var totalProductsEl = document.getElementById('total-products-count');
+        if (totalProductsEl) {
+          totalProductsEl.textContent = products.length;
+        }
+        
+        // Calculate inventory value
+        var inventoryValue = products.reduce(function(sum, p) {
+          return sum + (p.price * (getDisplayStock(p) || 0));
+        }, 0);
+        var inventoryValueEl = document.getElementById('inventory-value');
+        if (inventoryValueEl) {
+          inventoryValueEl.textContent = '$' + inventoryValue.toFixed(2);
+        }
+        
+        // Update low stock count
+        var lowStockItems = products.filter(function(p) {
+          var currentStock = getDisplayStock(p) || 0;
+          return currentStock <= 5;
+        });
+        var lowStockCountEl = document.getElementById('low-stock-items-count');
+        if (lowStockCountEl) {
+          lowStockCountEl.textContent = lowStockItems.length;
+        }
+        
+        // Refresh the inventory table if it exists
+        var inventoryTable = document.querySelector('#inventory-table tbody');
+        if (inventoryTable) {
+          renderInventoryTable();
+        }
+        
+        console.log('Inventory updated with new product');
+      }
+
+      // Render inventory table
+      function renderInventoryTable() {
+        var tbody = document.querySelector('#inventory-table tbody');
+        if (!tbody) return;
+        
+        if (products.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #6b7280; padding: 20px;">No products found. Add your first product!</td></tr>';
+          return;
+        }
+        
+        tbody.innerHTML = products.map(function(product) {
+          var displayStock = getDisplayStock(product);
+          return `
+            <tr>
+              <td>${product.id || 'N/A'}</td>
+              <td>${product.name || 'N/A'}</td>
+              <td>${product.brand || 'N/A'}</td>
+              <td>${product.category || 'N/A'}</td>
+              <td>${displayStock || 0}</td>
+              <td>$${product.price ? product.price.toFixed(2) : '0.00'}</td>
+              <td>${product.availability || 'In Stock'}</td>
+              <td>
+                <button class="btn-small btn-secondary" onclick="editProduct('${product.id}')">Edit</button>
+                <button class="btn-small btn-danger" onclick="deleteProduct('${product.id}')">Delete</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Track last movement ID for auto-refresh
+      var lastMovementId = 0;
+      
+      // Render product history
+      function renderProductHistory(forceRefresh) {
+        var tbody = document.getElementById('product-history-table-body');
+        var categoryFilter = document.getElementById('history-category-filter');
+        if (!tbody) return;
+        
+        // Only show loading if it's a forced refresh or first load
+        if (forceRefresh || tbody.innerHTML.includes('Loading') || tbody.innerHTML.includes('No history')) {
+          tbody.innerHTML = '<tr><td colspan="6" style="padding: 20px; text-align: center; color: #6b7280;">Loading history...</td></tr>';
+        }
+        
+        var categoryId = categoryFilter ? categoryFilter.value : '';
+        var url = 'http://localhost:3000/api/inventory/movements' + (categoryId ? '?category_id=' + categoryId : '');
+        
+        fetch(url)
+          .then(function(response) {
+            return response.json();
+          })
+          .then(function(movements) {
+            if (movements.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="6" style="padding: 20px; text-align: center; color: #6b7280;">No history found.</td></tr>';
+              lastMovementId = 0;
+              return;
+            }
+            
+            // Check if there are new movements
+            var latestMovementId = movements.length > 0 ? movements[0].id : 0;
+            var hasNewMovements = lastMovementId > 0 && latestMovementId > lastMovementId;
+            
+            // Always update on forced refresh or first load
+            if (forceRefresh || lastMovementId === 0 || hasNewMovements) {
+              // Update last movement ID
+              if (latestMovementId > 0) {
+                lastMovementId = latestMovementId;
+              }
+              
+              tbody.innerHTML = movements.map(function(movement) {
+                var changeQty = movement.change_qty;
+                var changeClass = changeQty > 0 ? 'color: #059669; font-weight: 600;' : changeQty < 0 ? 'color: #dc2626; font-weight: 600;' : 'color: #6b7280;';
+                var changeText = changeQty > 0 ? '+' + changeQty : changeQty.toString();
+                var date = new Date(movement.created_at);
+                var formattedDate = date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+                // Highlight new movements (created in last 5 seconds)
+                var movementTime = new Date(movement.created_at).getTime();
+                var fiveSecondsAgo = Date.now() - 5000;
+                var isNew = movementTime > fiveSecondsAgo ? 'background: #f0fdf4; animation: fadeIn 0.5s;' : '';
+                
+                return `
+                  <tr style="border-bottom: 1px solid #e5e7eb; ${isNew}">
+                    <td style="padding: 12px; color: #6b7280; font-size: 0.9rem;">${formattedDate}</td>
+                    <td style="padding: 12px; font-weight: 500;">${movement.product_name || 'Unknown Product'}</td>
+                    <td style="padding: 12px;">
+                      <span style="padding: 4px 8px; border-radius: 4px; background: #f3f4f6; font-size: 0.85rem; text-transform: capitalize;">
+                        ${movement.reason || 'N/A'}
+                      </span>
+                    </td>
+                    <td style="padding: 12px; text-align: center;">
+                      <span style="${changeClass}">${changeText}</span>
+                    </td>
+                    <td style="padding: 12px; color: #6b7280; font-size: 0.85rem;">
+                      ${movement.reference_type ? movement.reference_type + ' #' + (movement.reference_id || 'N/A') : '—'}
+                    </td>
+                    <td style="padding: 12px; color: #6b7280; font-size: 0.85rem;">
+                      ${movement.created_by_name || 'System'}
+                    </td>
+                  </tr>
+                `;
+              }).join('');
+              
+              // Scroll to top if new movements detected
+              if (hasNewMovements) {
+                setTimeout(function() {
+                  var historySection = document.getElementById('product-history-section');
+                  if (historySection) {
+                    var historyTable = document.getElementById('product-history-table');
+                    if (historyTable) {
+                      historyTable.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                  }
+                }, 100);
+              }
+            }
+          })
+          .catch(function(error) {
+            console.error('Error loading product history:', error);
+            if (forceRefresh) {
+              tbody.innerHTML = '<tr><td colspan="6" style="padding: 20px; text-align: center; color: #dc2626;">Error loading history. Please try again.</td></tr>';
+            }
+          });
+      }
+      
+      // Check for new inventory movements
+      function checkForNewMovements() {
+        var inventorySection = document.getElementById('inventory');
+        var historySection = document.getElementById('product-history-section');
+        
+        // Only check if inventory section is active and history section exists
+        if (inventorySection && inventorySection.classList.contains('active') && historySection) {
+          renderProductHistory(false); // Don't force refresh, just check for new ones
+        }
+      }
+      
+      // Populate category filter dropdown
+      function populateCategoryFilter() {
+        var filter = document.getElementById('history-category-filter');
+        if (!filter) return;
+        
+        // Fetch categories from API
+        fetch('http://localhost:3000/api/categories')
+          .then(function(response) {
+            return response.json();
+          })
+          .then(function(categories) {
+            // Clear existing options except "All Categories"
+            filter.innerHTML = '<option value="">All Categories</option>';
+            
+            categories.forEach(function(category) {
+              var option = document.createElement('option');
+              option.value = category.id;
+              option.textContent = category.name || 'Category ' + category.id;
+              filter.appendChild(option);
+            });
+          })
+          .catch(function(error) {
+            console.error('Error loading categories:', error);
+            // Fallback to categories from localStorage products
+      var savedProducts = localStorage.getItem('products');
+      if (savedProducts) {
+              var productList = JSON.parse(savedProducts);
+              var uniqueCategories = {};
+              
+              productList.forEach(function(product) {
+                if (product.category && !uniqueCategories[product.category]) {
+                  uniqueCategories[product.category] = true;
+                  var option = document.createElement('option');
+                  option.value = product.category;
+                  option.textContent = product.category;
+                  filter.appendChild(option);
+                }
+              });
+            }
+          });
+      }
+      
+      // Event listeners for product history
+      var historyCategoryFilter = document.getElementById('history-category-filter');
+      if (historyCategoryFilter) {
+        historyCategoryFilter.addEventListener('change', function() {
+          renderProductHistory();
+        });
+      }
+      
+      // Populate filter when page loads
+      populateCategoryFilter();
+
+      // Add tab event listeners for sales
+      var salesTabs = document.querySelectorAll('#sales .tab');
+      salesTabs.forEach(function(tab) {
+        tab.addEventListener('click', function() {
+          // Remove active class from all tabs
+          salesTabs.forEach(function(t) { t.classList.remove('active'); });
+          // Add active class to clicked tab
+          this.classList.add('active');
+          // Re-render charts with new timeframe
+          renderCharts();
+        });
+      });
+
+      // Add export and print functionality
+      document.getElementById('export-csv-btn').addEventListener('click', function() {
+        try {
+          var rows = [['Product Name','Brand','Category','Stock','Retail Price','Wholesale Price']];
+          products.forEach(function(product) {
+            var wholesalePrice = Math.round(product.price * 0.7 * 100) / 100;
+            rows.push([product.name, product.brand, product.category, product.stock, product.price, wholesalePrice]);
+          });
+          var wb = XLSX.utils.book_new();
+          var ws = XLSX.utils.aoa_to_sheet(rows);
+          XLSX.utils.book_append_sheet(wb, ws, 'Inventory');
+          XLSX.writeFile(wb, 'inventory-report.xlsx');
+        } catch(e) {
+          alert('Export failed. Please try again.');
+          console.error(e);
+        }
+      });
+
+      document.getElementById('print-inventory-btn').addEventListener('click', function() {
+        window.print();
+      });
+
+      // Customer Management
+      var customers = [];
+
+      function loadCustomersFromStore() {
+        try {
+          var stored = localStorage.getItem('customerOrders');
+          if (!stored) {
+            customers = [];
+            return;
+          }
+          var parsed = JSON.parse(stored);
+          customers = Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          console.warn('Unable to parse customerOrders cache:', err);
+          customers = [];
+        }
+      }
+      loadCustomersFromStore();
+
+      // Render customer table
+      function renderCustomerTable() {
+        loadCustomersFromStore();
+        var tbody = document.getElementById('customers-table-tbody');
+        if (!tbody) return;
+
+        tbody.innerHTML = '';
+        
+        // Flatten all customer orders into a single array
+        var allOrders = [];
+        customers.forEach(function(customer) {
+          var orders = Array.isArray(customer.orders) ? customer.orders : [];
+          orders.forEach(function(order) {
+            allOrders.push({
+              customerName: customer.fullName,
+              orderId: order.id,
+              status: order.status,
+              date: order.date,
+              amount: order.amount,
+              products: order.products
+            });
+          });
+        });
+
+        // Sort by date (newest first)
+        allOrders.sort(function(a, b) {
+          return new Date(b.date) - new Date(a.date);
+        });
+
+        if (allOrders.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#6b7280;">No orders found</td></tr>';
+          return;
+        }
+
+        allOrders.forEach(function(order) {
+          var row = document.createElement('tr');
+          var statusClass = order.status.toLowerCase().replace(' ', '-');
+          
+          row.innerHTML = `
+            <td>${order.customerName}</td>
+            <td>${order.orderId}</td>
+            <td><span class="badge ${statusClass}">${order.status.charAt(0).toUpperCase() + order.status.slice(1)}</span></td>
+            <td>${order.date}</td>
+            <td>$${order.amount.toFixed(2)}</td>
+            <td>${order.products}</td>
+          `;
+          tbody.appendChild(row);
+        });
+      }
+
+      // Filter customer table
+      function filterCustomerTable() {
+        var searchTerm = document.getElementById('customer-table-search').value.toLowerCase();
+        var rows = document.querySelectorAll('#customers-table-tbody tr');
+        
+        rows.forEach(function(row) {
+          var customerName = row.cells[0].textContent.toLowerCase();
+          var orderId = row.cells[1].textContent.toLowerCase();
+          var products = row.cells[5].textContent.toLowerCase();
+          
+          var matches = customerName.includes(searchTerm) || 
+                       orderId.includes(searchTerm) || 
+                       products.includes(searchTerm);
+          
+          row.style.display = matches ? '' : 'none';
+        });
+      }
+
+      // Customer table search functionality
+      document.getElementById('customer-table-search').addEventListener('input', function() {
+        filterCustomerTable();
+      });
+
+      // Export customers functionality
+      document.getElementById('export-customers-btn').addEventListener('click', function() {
+        try {
+          var header = ['Customer Name','Order/Reservation ID','Status','Date','Amount Paid','Products'];
+          var data = [header];
+          var rows = document.querySelectorAll('#customers-table-tbody tr');
+          rows.forEach(function(row) {
+            if (row.style.display !== 'none') {
+              var cells = row.cells;
+              data.push([
+                cells[0].textContent,
+                cells[1].textContent,
+                (cells[2].textContent || '').replace(/\s+/g,' ').trim(),
+                cells[3].textContent,
+                (cells[4].textContent || '').replace('$',''),
+                cells[5].textContent
+              ]);
+            }
+          });
+          var wb = XLSX.utils.book_new();
+          var ws = XLSX.utils.aoa_to_sheet(data);
+          XLSX.utils.book_append_sheet(wb, ws, 'Customers');
+          XLSX.writeFile(wb, 'customers-orders.xlsx');
+        } catch(e) {
+          alert('Export failed. Please try again.');
+          console.error(e);
+        }
+      });
+
+      // Print customers functionality
+      document.getElementById('print-customers-btn').addEventListener('click', function() {
+        window.print();
+      });
+
+      populateProfileSection();
+      gateProfileForm();
+
+      // Initialize
+      bindQuantitySteppers();
+      renderInventory();
+      renderReservations();
+      renderCharts();
+      renderCustomerTable();
+      renderProductHistory();
+      
+      // Check for low stock on page load
+      updateLowStockAlerts();
+      
+      // Monitor for stock changes from other tabs/windows
+      window.addEventListener('storage', function(e) {
+        if (e.key === 'products') {
+          var savedProducts = localStorage.getItem('products');
+          if (savedProducts) {
+            products = JSON.parse(savedProducts);
+            renderInventory();
+          }
+        }
+        if (e.key === 'customerOrders') {
+          loadCustomersFromStore();
+          renderCustomerTable();
+        }
+      });
+      
+      window.addEventListener('beforeunload', function(event) {
+        if (!hasUnsavedInventoryChanges) return;
+        event.preventDefault();
+        event.returnValue = '';
+      });
+      
+      var sidebarNav = document.querySelector('.sidebar nav');
+      if (sidebarNav) {
+        sidebarNav.addEventListener('click', function(event) {
+          if (!hasUnsavedInventoryChanges) return;
+          var targetLink = event.target.closest('a[href^="#"]');
+          if (!targetLink) return;
+          if (targetLink.getAttribute('href') === '#inventory') return;
+          var shouldLeave = confirm('You have unsaved inventory changes. Continue without saving?');
+          if (!shouldLeave) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        });
+      }
+      
+      // Periodic check for low stock (every 30 seconds)
+      setInterval(function() {
+        updateLowStockAlerts();
+      }, 30000);
+      
+      // Auto-refresh product history (every 3 seconds) when inventory section is active
+      setInterval(function() {
+        checkForNewMovements();
+      }, 3000);
+      
+      // Initialize history on page load
+      setTimeout(function() {
+        renderProductHistory(true);
+      }, 1000);
+
+    })();
+  </script>
+</body>
+</html>

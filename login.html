@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Korean Surplus</title>
+  <link rel="stylesheet" href="login.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <main class="auth">
+    <div class="brand">
+      <h1>Korean Surplus</h1>
+      <p>Your source for authentic Korean surplus.</p>
+    </div>
+
+    <section class="login-panel">
+      <div class="login-header">
+        <h2>Customer Login</h2>
+        <div class="admin-toggle">
+          <span class="shield-icon">🛡️</span>
+          <span class="admin-text">Admin</span>
+        </div>
+      </div>
+      
+      <p class="login-description">Enter your credentials to access your account.</p>
+      
+  <form class="login-form" id="login-form" novalidate>
+        <div id="login-alert" class="form-alert" role="alert" aria-live="polite" hidden></div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input id="email" type="email" placeholder="customer@seoul.com" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input id="password" type="password" placeholder="••••••" required>
+        </div>
+        <button type="submit" class="signin-btn">Sign In</button>
+      </form>
+      
+      <p class="signup-link">Don't have an account? <a href="signup.html">Sign up</a></p>
+    </section>
+  </main>
+
+  <script src="auth.js"></script>
+  <script>
+    (function(){
+      var auth = window.KSurplusAuth;
+      if (!auth) return;
+      auth.bootstrap();
+
+      var form = document.getElementById('login-form');
+      var adminToggle = document.querySelector('.admin-toggle');
+      var loginTitle = document.querySelector('.login-header h2');
+      var adminText = document.querySelector('.admin-text');
+      var alertBox = document.getElementById('login-alert');
+      var submitBtn = document.querySelector('.signin-btn');
+      var isAdminMode = false;
+
+      function setMode(asAdmin){
+        isAdminMode = asAdmin;
+        if (loginTitle) loginTitle.textContent = asAdmin ? 'Admin Login' : 'Customer Login';
+        if (adminText) adminText.textContent = asAdmin ? 'Customer' : 'Admin';
+        if (adminToggle) {
+          adminToggle.classList.toggle('active', asAdmin);
+        }
+      }
+
+      function showAlert(message, isError){
+        if (!alertBox) return;
+        alertBox.textContent = message;
+        alertBox.hidden = !message;
+        alertBox.classList.toggle('error', !!isError);
+        alertBox.classList.toggle('success', !isError);
+      }
+
+      function redirectForSession(session){
+        if (!session || !session.user) return;
+        var destination = session.user.type === 'admin' ? 'admin.html' : 'user.html';
+        window.location.href = destination;
+      }
+
+      var existing = auth.getSession && auth.getSession();
+      if (existing && existing.user) {
+        redirectForSession(existing);
+        return;
+      }
+
+      function isServerAdminRole(role){
+        var normalized = String(role || '').toLowerCase();
+        return normalized === 'admin' || normalized === 'manager' || normalized === 'superadmin' || normalized === 'super_admin';
+      }
+
+      if (form) {
+        form.addEventListener('submit', function(e){
+          e.preventDefault();
+          showAlert('', false);
+          var email = (document.getElementById('email').value || '').trim();
+          var password = (document.getElementById('password').value || '').trim();
+          if (!email || !password) {
+            showAlert('Please enter both email and password.', true);
+            return;
+          }
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Signing in...';
+          }
+
+          fetch('http://localhost:3000/api/auth/login', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ email: email, password: password })
+          })
+          .then(function(response){
+            return response.json().then(function(payload){
+              if (!response.ok) {
+                throw new Error(payload.error || 'Unable to login. Please try again.');
+              }
+              return payload;
+            });
+          })
+          .then(function(result){
+            var serverUser = result.user;
+            if (!serverUser) {
+              throw new Error('Invalid response from server.');
+            }
+            var serverIsAdmin = isServerAdminRole(serverUser.role);
+            if (isAdminMode && !serverIsAdmin) {
+              throw new Error('This portal is restricted to admin accounts.');
+            }
+            if (!isAdminMode && serverIsAdmin) {
+              throw new Error('Please sign in through the admin portal.');
+            }
+
+            var session = null;
+            if (auth.syncServerSession) {
+              session = auth.syncServerSession(serverUser, {
+                type: serverIsAdmin ? 'admin' : 'customer'
+              });
+            }
+
+            showAlert('Login successful. Redirecting…', false);
+            setTimeout(function(){
+              redirectForSession(session || { user: { type: serverIsAdmin ? 'admin' : 'customer' } });
+            }, 600);
+          })
+          .catch(function(err){
+            showAlert(err.message || 'Unable to login. Please try again.', true);
+          })
+          .finally(function(){
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Sign In';
+            }
+          });
+        });
+      }
+      
+      if (adminToggle) {
+        adminToggle.addEventListener('click', function(){
+          setMode(!isAdminMode);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
+
+
