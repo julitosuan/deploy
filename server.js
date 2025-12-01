@@ -2,9 +2,18 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
+const http = require('http');
+const { Server } = require('socket.io');
 const { query, testConnection } = require('./config/database');
 
 const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"]
+  }
+});
 const PORT = process.env.PORT || 3000;
 
 const defaultRoles = [
@@ -368,6 +377,10 @@ app.post('/api/products', async (req, res) => {
       `, [productId, image]);
     }
 
+    // Broadcast product update
+    broadcastUpdate('product:created', { id: productId });
+    broadcastUpdate('inventory:updated');
+    
     res.json({ success: true, id: productId, sku: sku });
   } catch (error) {
     console.error('Create product error:', error);
@@ -414,6 +427,10 @@ app.put('/api/products/:id', async (req, res) => {
       WHERE id = ?
     `, values);
 
+    // Broadcast product update
+    broadcastUpdate('product:updated', { id: id });
+    broadcastUpdate('inventory:updated');
+    
     res.json({ success: true });
   } catch (error) {
     console.error('Update product error:', error);
@@ -426,6 +443,11 @@ app.delete('/api/products/:id', async (req, res) => {
   try {
     const { id } = req.params;
     await query('UPDATE products SET status = "archived" WHERE id = ?', [id]);
+    
+    // Broadcast product update
+    broadcastUpdate('product:deleted', { id: id });
+    broadcastUpdate('inventory:updated');
+    
     res.json({ success: true });
   } catch (error) {
     console.error('Delete product error:', error);
@@ -442,14 +464,14 @@ app.get('/api/reservations', async (req, res) => {
       SELECT 
         r.*,
         p.name as product_name,
-        p.image_url,
+        (SELECT image_url FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as image_url,
         c.first_name, c.last_name, c.email as customer_email,
         u.id as created_by_user_id,
         u.username as created_by_username,
         up.full_name as created_by_name
       FROM reservations r
-      JOIN products p ON r.product_id = p.id
-      JOIN customers c ON r.customer_id = c.id
+      LEFT JOIN products p ON r.product_id = p.id
+      LEFT JOIN customers c ON r.customer_id = c.id
       LEFT JOIN users u ON r.created_by = u.id
       LEFT JOIN user_profiles up ON u.id = up.user_id
       ORDER BY r.reserved_at DESC
@@ -458,6 +480,53 @@ app.get('/api/reservations', async (req, res) => {
     res.json(reservations);
   } catch (error) {
     console.error('Get reservations error:', error);
+    console.error('Error details:', error.message);
+    res.status(500).json({ error: 'Internal server error', details: error.message });
+  }
+});
+
+// Get reservations for a specific user
+app.get('/api/reservations/user/:user_id', async (req, res) => {
+  try {
+    const { user_id } = req.params;
+    
+    // First get customer_id from user_id
+    const users = await query(
+      `SELECT u.email FROM users u WHERE u.id = ?`,
+      [user_id]
+    );
+    
+    if (users.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    
+    const email = users[0].email;
+    
+    // Get customer_id
+    const customers = await query('SELECT id FROM customers WHERE email = ?', [email]);
+    if (customers.length === 0) {
+      return res.json([]); // No customer record means no reservations
+    }
+    
+    const customer_id = customers[0].id;
+    
+    // Get reservations for this customer
+    const reservations = await query(`
+      SELECT 
+        r.*,
+        p.name as product_name,
+        (SELECT image_url FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as image_url,
+        c.first_name, c.last_name, c.email as customer_email
+      FROM reservations r
+      LEFT JOIN products p ON r.product_id = p.id
+      LEFT JOIN customers c ON r.customer_id = c.id
+      WHERE r.customer_id = ?
+      ORDER BY r.reserved_at DESC
+    `, [customer_id]);
+
+    res.json(reservations);
+  } catch (error) {
+    console.error('Get user reservations error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -494,6 +563,10 @@ app.post('/api/products/:id/decrease-stock', async (req, res) => {
     // Get updated stock
     const updated = await query('SELECT stock_quantity FROM products WHERE id = ?', [productId]);
     
+    // Broadcast inventory update
+    broadcastUpdate('inventory:updated');
+    broadcastUpdate('product:stock-changed', { id: productId, newStock: updated[0].stock_quantity });
+    
     res.json({ success: true, newStock: updated[0].stock_quantity });
   } catch (error) {
     console.error('Decrease stock error:', error);
@@ -523,6 +596,12 @@ app.post('/api/reservations', async (req, res) => {
     // Update product stock
     await query('UPDATE products SET stock_quantity = stock_quantity - 1 WHERE id = ?', [product_id]);
 
+    // Broadcast reservation and inventory updates
+    broadcastUpdate('reservation:created', { id: result.insertId });
+    broadcastUpdate('reservations:updated');
+    broadcastUpdate('inventory:updated');
+    broadcastUpdate('sales:updated');
+    
     res.json({ success: true, id: result.insertId, reservation_code });
   } catch (error) {
     console.error('Create reservation error:', error);
@@ -537,6 +616,16 @@ app.put('/api/reservations/:id/status', async (req, res) => {
     const { status } = req.body;
 
     await query('UPDATE reservations SET status = ? WHERE id = ?', [status, id]);
+    
+    // Get reservation details for notification
+    const reservations = await query('SELECT customer_id, created_by FROM reservations WHERE id = ?', [id]);
+    const reservation = reservations[0];
+    
+    // Broadcast reservation updates
+    broadcastUpdate('reservation:status-changed', { id: id, status: status, customer_id: reservation?.customer_id, created_by: reservation?.created_by });
+    broadcastUpdate('reservations:updated');
+    broadcastUpdate('sales:updated');
+    
     res.json({ success: true });
   } catch (error) {
     console.error('Update reservation error:', error);
@@ -558,6 +647,51 @@ app.get('/api/categories', async (req, res) => {
 
 // ==================== CUSTOMERS ENDPOINTS ====================
 
+// Get or create customer from user_id
+app.get('/api/customers/user/:user_id', async (req, res) => {
+  try {
+    const { user_id } = req.params;
+    
+    // Get user info
+    const users = await query(
+      `SELECT u.id, u.email, u.username, up.full_name, up.phone 
+       FROM users u 
+       LEFT JOIN user_profiles up ON u.id = up.user_id 
+       WHERE u.id = ?`,
+      [user_id]
+    );
+    
+    if (users.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    
+    const user = users[0];
+    const email = user.email;
+    
+    // Check if customer exists
+    const existingCustomers = await query('SELECT id FROM customers WHERE email = ?', [email]);
+    
+    if (existingCustomers.length > 0) {
+      return res.json({ success: true, customer_id: existingCustomers[0].id });
+    }
+    
+    // Create customer from user info
+    const nameParts = (user.full_name || user.username || '').split(' ');
+    const first_name = nameParts[0] || user.username || 'Customer';
+    const last_name = nameParts.slice(1).join(' ') || '';
+    
+    const result = await query(`
+      INSERT INTO customers (first_name, last_name, email, phone)
+      VALUES (?, ?, ?, ?)
+    `, [first_name, last_name, email, user.phone || null]);
+    
+    res.json({ success: true, customer_id: result.insertId });
+  } catch (error) {
+    console.error('Get or create customer error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 app.post('/api/customers', async (req, res) => {
   try {
     const { first_name, last_name, email, phone } = req.body;
@@ -571,6 +705,9 @@ app.post('/api/customers', async (req, res) => {
         phone = VALUES(phone)
     `, [first_name, last_name, email, phone]);
 
+    // Broadcast customer update
+    broadcastUpdate('customer:updated', { id: result.insertId });
+    
     res.json({ success: true, id: result.insertId });
   } catch (error) {
     console.error('Create customer error:', error);
@@ -593,6 +730,10 @@ app.post('/api/inventory/movements', async (req, res) => {
       INSERT INTO inventory_movements (product_id, change_qty, reason, reference_type, reference_id)
       VALUES (?, ?, ?, ?, ?)
     `, [product_id, change_qty, reason, reference_type || null, reference_id || null]);
+    
+    // Broadcast inventory movement update
+    broadcastUpdate('inventory:movement-created', { id: result.insertId, product_id: product_id });
+    broadcastUpdate('inventory:updated');
     
     res.json({ success: true, id: result.insertId });
   } catch (error) {
@@ -640,6 +781,191 @@ app.get('/api/inventory/movements', async (req, res) => {
 
 // ==================== HEALTH CHECK ====================
 
+// ==================== SALES ENDPOINTS ====================
+
+// Get sales statistics
+app.get('/api/sales/statistics', async (req, res) => {
+  try {
+    const { timeframe = 'daily' } = req.query;
+    
+    // Get total revenue and sales from confirmed reservations
+    let dateFilter = '';
+    
+    switch(timeframe) {
+      case 'daily':
+        dateFilter = `DATE(r.reserved_at) = CURDATE()`;
+        break;
+      case 'weekly':
+        dateFilter = `r.reserved_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)`;
+        break;
+      case 'monthly':
+        dateFilter = `r.reserved_at >= DATE_SUB(NOW(), INTERVAL 1 MONTH)`;
+        break;
+      case 'yearly':
+        dateFilter = `r.reserved_at >= DATE_SUB(NOW(), INTERVAL 1 YEAR)`;
+        break;
+    }
+    
+    // Get total revenue and sales count from confirmed reservations
+    const revenueResult = await query(`
+      SELECT 
+        COALESCE(SUM(r.reserved_price), 0) as total_revenue,
+        COUNT(*) as total_sales
+      FROM reservations r
+      WHERE r.status = 'Confirmed' AND (${dateFilter})
+    `);
+    
+    const totalRevenue = parseFloat(revenueResult[0]?.total_revenue || 0);
+    const totalSales = parseInt(revenueResult[0]?.total_sales || 0);
+    
+    // Get top products from confirmed reservations
+    const topProducts = await query(`
+      SELECT 
+        p.name as product_name,
+        COUNT(r.id) as sales_count,
+        SUM(r.reserved_price) as revenue
+      FROM reservations r
+      JOIN products p ON r.product_id = p.id
+      WHERE r.status = 'Confirmed' AND (${dateFilter})
+      GROUP BY p.id, p.name
+      ORDER BY sales_count DESC
+      LIMIT 5
+    `);
+    
+    // Get sales by category
+    const categorySales = await query(`
+      SELECT 
+        COALESCE(c.name, 'Uncategorized') as category_name,
+        COUNT(r.id) as sales_count
+      FROM reservations r
+      JOIN products p ON r.product_id = p.id
+      LEFT JOIN categories c ON p.category_id = c.id
+      WHERE r.status = 'Confirmed' AND (${dateFilter})
+      GROUP BY c.id, c.name
+      ORDER BY sales_count DESC
+    `);
+    
+    // Get sales trend data
+    let salesTrend = [];
+    let labels = [];
+    
+    if (timeframe === 'daily') {
+      labels = ['6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM'];
+      const hourlySales = await query(`
+        SELECT 
+          CASE 
+            WHEN HOUR(r.reserved_at) BETWEEN 0 AND 5 THEN 0
+            WHEN HOUR(r.reserved_at) BETWEEN 6 AND 8 THEN 1
+            WHEN HOUR(r.reserved_at) BETWEEN 9 AND 11 THEN 2
+            WHEN HOUR(r.reserved_at) BETWEEN 12 AND 14 THEN 3
+            WHEN HOUR(r.reserved_at) BETWEEN 15 AND 17 THEN 4
+            WHEN HOUR(r.reserved_at) >= 18 THEN 5
+          END as period,
+          COALESCE(SUM(r.reserved_price), 0) as revenue
+        FROM reservations r
+        WHERE r.status = 'Confirmed' AND DATE(r.reserved_at) = CURDATE()
+        GROUP BY period
+        ORDER BY period
+      `);
+      salesTrend = [0, 1, 2, 3, 4, 5].map(period => {
+        const found = hourlySales.find(h => h.period === period);
+        return found ? parseFloat(found.revenue || 0) : 0;
+      });
+    } else if (timeframe === 'weekly') {
+      labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const dailySales = await query(`
+        SELECT 
+          DAYOFWEEK(r.reserved_at) as day,
+          COALESCE(SUM(r.reserved_price), 0) as revenue
+        FROM reservations r
+        WHERE r.status = 'Confirmed' AND r.reserved_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+        GROUP BY DAYOFWEEK(r.reserved_at)
+        ORDER BY day
+      `);
+      salesTrend = [1,2,3,4,5,6,7].map(day => {
+        const found = dailySales.find(d => d.day === day);
+        return found ? parseFloat(found.revenue || 0) : 0;
+      });
+    } else if (timeframe === 'monthly') {
+      labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+      const weeklySales = await query(`
+        SELECT 
+          WEEK(r.reserved_at) - WEEK(DATE_SUB(NOW(), INTERVAL 1 MONTH)) + 1 as week,
+          COALESCE(SUM(r.reserved_price), 0) as revenue
+        FROM reservations r
+        WHERE r.status = 'Confirmed' AND r.reserved_at >= DATE_SUB(NOW(), INTERVAL 1 MONTH)
+        GROUP BY WEEK(r.reserved_at)
+        ORDER BY week
+        LIMIT 4
+      `);
+      salesTrend = [1,2,3,4].map(week => {
+        const found = weeklySales.find(w => w.week === week);
+        return found ? parseFloat(found.revenue || 0) : 0;
+      });
+    } else if (timeframe === 'yearly') {
+      labels = ['Q1', 'Q2', 'Q3', 'Q4'];
+      const quarterlySales = await query(`
+        SELECT 
+          QUARTER(r.reserved_at) as quarter,
+          COALESCE(SUM(r.reserved_price), 0) as revenue
+        FROM reservations r
+        WHERE r.status = 'Confirmed' AND r.reserved_at >= DATE_SUB(NOW(), INTERVAL 1 YEAR)
+        GROUP BY QUARTER(r.reserved_at)
+        ORDER BY quarter
+      `);
+      salesTrend = [1,2,3,4].map(q => {
+        const found = quarterlySales.find(s => s.quarter === q);
+        return found ? parseFloat(found.revenue || 0) : 0;
+      });
+    }
+    
+    // Get reservation status counts
+    const reservationStatus = await query(`
+      SELECT 
+        status,
+        COUNT(*) as count
+      FROM reservations
+      WHERE (${dateFilter.replace('r.reserved_at', 'reserved_at')})
+      GROUP BY status
+    `);
+    
+    const statusMap = {
+      'Pending': 0,
+      'Confirmed': 0,
+      'Declined': 0,
+      'Cancelled': 0
+    };
+    
+    reservationStatus.forEach(row => {
+      statusMap[row.status] = parseInt(row.count || 0);
+    });
+    
+    res.json({
+      totalRevenue: totalRevenue,
+      totalSales: totalSales,
+      topProducts: {
+        labels: topProducts.map(p => p.product_name || 'Unknown'),
+        data: topProducts.map(p => parseInt(p.sales_count || 0))
+      },
+      categories: {
+        labels: categorySales.map(c => c.category_name || 'Uncategorized'),
+        data: categorySales.map(c => parseInt(c.sales_count || 0))
+      },
+      salesTrend: {
+        labels: labels,
+        data: salesTrend
+      },
+      reservationStatus: {
+        labels: ['Pending', 'Confirmed', 'Declined', 'Cancelled'],
+        data: [statusMap.Pending, statusMap.Confirmed, statusMap.Declined, statusMap.Cancelled]
+      }
+    });
+  } catch (error) {
+    console.error('Get sales statistics error:', error);
+    res.status(500).json({ error: 'Internal server error', details: error.message });
+  }
+});
+
 app.get('/api/health', async (req, res) => {
   try {
     await testConnection();
@@ -649,10 +975,35 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+// WebSocket connection handling
+io.on('connection', (socket) => {
+  console.log('🔌 Client connected:', socket.id);
+  
+  socket.on('disconnect', () => {
+    console.log('🔌 Client disconnected:', socket.id);
+  });
+  
+  // Join room based on user role
+  socket.on('join-room', (room) => {
+    socket.join(room);
+    console.log(`👤 Socket ${socket.id} joined room: ${room}`);
+  });
+});
+
+// Helper function to broadcast updates
+function broadcastUpdate(event, data, room = null) {
+  if (room) {
+    io.to(room).emit(event, data);
+  } else {
+    io.emit(event, data);
+  }
+}
+
 // Start server
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
   console.log(`📊 API endpoints available at http://localhost:${PORT}/api`);
+  console.log(`🔌 WebSocket server ready for real-time updates`);
 });
 
 

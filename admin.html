@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
 </head>
 <body>
   <!-- Sidebar Navigation -->
@@ -216,6 +217,23 @@
       </div>
     </section>
 
+    <!-- Logout Confirmation Modal -->
+    <div id="logout-modal" class="modal" style="display: none;">
+      <div class="modal-content" style="max-width: 400px;">
+        <div class="modal-header">
+          <h2>Confirm Logout</h2>
+          <span class="close" id="close-logout-modal">&times;</span>
+        </div>
+        <div class="modal-body">
+          <p style="margin-bottom: 20px; color: #374151;">Are you sure you want to logout?</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="cancel-logout">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirm-logout">Logout</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Reservations Management -->
     <section id="reservations" class="section">
       <h1>Reservations</h1>
@@ -279,7 +297,7 @@
           <canvas id="categoryChart" width="400" height="200"></canvas>
         </div>
         <div class="graph-card">
-          <div class="graph-title">Monthly Sales Trend</div>
+          <div class="graph-title" id="sales-trend-title">Monthly Sales Trend</div>
           <canvas id="salesTrendChart" width="400" height="200"></canvas>
         </div>
         <div class="graph-card">
@@ -454,7 +472,6 @@
             <li><span>Email</span><strong id="profile-summary-email">—</strong></li>
             <li><span>Role</span><strong id="profile-summary-role">—</strong></li>
             <li><span>Phone</span><strong id="profile-summary-phone">—</strong></li>
-            <li><span>Timezone</span><strong id="profile-summary-timezone">—</strong></li>
             <li><span>Last Login</span><strong id="profile-summary-last-login">—</strong></li>
           </ul>
         </div>
@@ -474,26 +491,14 @@
                 <label for="profile-phone">Phone</label>
                   <input type="tel" id="profile-phone" placeholder="+82 10-1234-5678">
               </div>
-              <div class="form-group">
-                <label for="profile-timezone">Timezone</label>
-                <select id="profile-timezone">
-                  <option value="Asia/Seoul">Asia/Seoul</option>
-                  <option value="Asia/Tokyo">Asia/Tokyo</option>
-                  <option value="Asia/Singapore">Asia/Singapore</option>
-                  <option value="America/Los_Angeles">America/Los Angeles</option>
-                  <option value="Europe/London">Europe/London</option>
-                </select>
-              </div>
             </div>
-            <div class="preferences">
-              <label class="toggle">
-                <input type="checkbox" id="pref-low-stock">
-                <span>Low Stock Notifications</span>
-              </label>
-              <label class="toggle">
-                <input type="checkbox" id="pref-reservation">
-                <span>Reservation Alerts</span>
-              </label>
+            <div class="form-group">
+              <label for="profile-new-password">New Password <span style="color: #6b7280; font-weight: normal;">(optional)</span></label>
+              <input type="password" id="profile-new-password" placeholder="Enter new password">
+            </div>
+            <div class="form-group">
+              <label for="profile-confirm-password">Confirm New Password <span style="color: #6b7280; font-weight: normal;">(optional)</span></label>
+              <input type="password" id="profile-confirm-password" placeholder="Confirm new password">
             </div>
             <div class="form-actions">
               <button type="submit" class="btn">Save Changes</button>
@@ -1263,29 +1268,25 @@
         var summaryEmail = document.getElementById('profile-summary-email');
         var summaryRole = document.getElementById('profile-summary-role');
         var summaryPhone = document.getElementById('profile-summary-phone');
-        var summaryTimezone = document.getElementById('profile-summary-timezone');
         var summaryLastLogin = document.getElementById('profile-summary-last-login');
         if (summaryName) summaryName.textContent = currentUser.name || '—';
         if (summaryEmail) summaryEmail.textContent = currentUser.email || '—';
         if (summaryRole) summaryRole.textContent = roleLabel;
         if (summaryPhone) summaryPhone.textContent = currentUser.phone || '—';
-        if (summaryTimezone) summaryTimezone.textContent = currentUser.timezone || 'Asia/Seoul';
         if (summaryLastLogin) summaryLastLogin.textContent = adminSession.issuedAt ? new Date(adminSession.issuedAt).toLocaleString() : 'Just now';
 
         var profileNameInput = document.getElementById('profile-name');
         var profileEmailInput = document.getElementById('profile-email');
         var profilePhoneInput = document.getElementById('profile-phone');
-        var profileTimezoneSelect = document.getElementById('profile-timezone');
-        var prefLowStock = document.getElementById('pref-low-stock');
-        var prefReservation = document.getElementById('pref-reservation');
-        var settings = currentUser.settings || {};
+        var profileNewPassword = document.getElementById('profile-new-password');
+        var profileConfirmPassword = document.getElementById('profile-confirm-password');
 
         if (profileNameInput) profileNameInput.value = currentUser.name || '';
         if (profileEmailInput) profileEmailInput.value = currentUser.email || '';
         if (profilePhoneInput) profilePhoneInput.value = currentUser.phone || '';
-        if (profileTimezoneSelect) profileTimezoneSelect.value = currentUser.timezone || 'Asia/Seoul';
-        if (prefLowStock) prefLowStock.checked = !!settings.notifyLowStock;
-        if (prefReservation) prefReservation.checked = !!settings.notifyReservation;
+        // Clear password fields
+        if (profileNewPassword) profileNewPassword.value = '';
+        if (profileConfirmPassword) profileConfirmPassword.value = '';
       }
 
       function gateProfileForm(){
@@ -1308,19 +1309,45 @@
         profileForm.addEventListener('submit', function(e){
           e.preventDefault();
           if (!canEditProfile) return;
-          var payload = {
-            name: (document.getElementById('profile-name').value || '').trim(),
-            phone: (document.getElementById('profile-phone').value || '').trim(),
-            timezone: document.getElementById('profile-timezone').value,
-            settings: {
-              notifyLowStock: document.getElementById('pref-low-stock').checked,
-              notifyReservation: document.getElementById('pref-reservation').checked
-            }
-          };
-          if (!payload.name) {
+          
+          var name = (document.getElementById('profile-name').value || '').trim();
+          var phone = (document.getElementById('profile-phone').value || '').trim();
+          var newPassword = document.getElementById('profile-new-password').value;
+          var confirmPassword = document.getElementById('profile-confirm-password').value;
+          
+          if (!name) {
             alert('Name cannot be empty.');
             return;
           }
+          
+          // Check if password change is requested (both fields must be filled)
+          var passwordChangeRequested = newPassword && confirmPassword;
+          if (passwordChangeRequested) {
+            if (newPassword.length < 6) {
+              alert('New password must be at least 6 characters long.');
+              return;
+            }
+            if (newPassword !== confirmPassword) {
+              alert('New password and confirm password do not match.');
+              return;
+            }
+          } else if (newPassword || confirmPassword) {
+            // If only one password field is filled, show error
+            alert('To change password, please fill in both New Password and Confirm Password fields.');
+            return;
+          }
+          
+          var payload = {
+            name: name,
+            phone: phone
+          };
+          
+          // Add password if changing (hash it first)
+          if (passwordChangeRequested && newPassword) {
+            // Hash the password using the auth module's hashPassword function
+            payload.password = auth.hashPassword(newPassword);
+          }
+          
           try {
             var updated = auth.updateUserProfile(currentUser.id, payload);
             currentUser = updated;
@@ -1329,7 +1356,12 @@
             populateProfileSection();
             var headerName = document.getElementById('current-user-name');
             if (headerName) headerName.textContent = updated.name;
-            alert('Profile updated successfully.');
+            
+            var message = 'Profile updated successfully.';
+            if (passwordChangeRequested) {
+              message += ' Password has been changed.';
+            }
+            alert(message);
           } catch(err) {
             alert(err.message || 'Unable to update profile.');
           }
@@ -1546,46 +1578,78 @@
         return activeTab ? activeTab.getAttribute('data-timeframe') : 'daily';
       }
 
-      // Get chart data based on timeframe
+      // Load sales data from database
+      function loadSalesData(timeframe) {
+        return fetch(API_BASE_URL + '/api/sales/statistics?timeframe=' + timeframe)
+          .then(function(response) {
+            if (!response.ok) {
+              throw new Error('Failed to fetch sales data');
+            }
+            return response.json();
+          })
+          .then(function(data) {
+            // Update sales cards
+            var revenueCard = document.querySelector('#sales .card:first-child span');
+            var salesCard = document.querySelector('#sales .card:last-child span');
+            if (revenueCard) revenueCard.textContent = '$' + parseFloat(data.totalRevenue || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            if (salesCard) salesCard.textContent = (data.totalSales || 0).toLocaleString();
+            
+            return data;
+          })
+          .catch(function(error) {
+            console.error('Error loading sales data:', error);
+            // Return empty data on error
+            return {
+              totalRevenue: 0,
+              totalSales: 0,
+              topProducts: { labels: [], data: [] },
+              categories: { labels: [], data: [] },
+              salesTrend: { labels: [], data: [] },
+              reservationStatus: { labels: ['Pending', 'Confirmed', 'Declined', 'Cancelled'], data: [0, 0, 0, 0] }
+            };
+          });
+      }
+      
+      // Get chart data based on timeframe (now loads from API)
       function getChartData(timeframe){
-        var data = {
-          daily: {
-            topProducts: { labels: ['Samsung Galaxy S21', 'LG OLED TV', 'Korean Beauty Set', 'Hyundai Parts', 'Korean Hanbok'], data: [3, 2, 8, 4, 1] },
-            categories: { labels: ['Electronics', 'Beauty', 'Accessories', 'Clothing'], data: [8, 12, 6, 4] },
-            salesTrend: { labels: ['6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM'], data: [2000, 3500, 4200, 3800, 5100, 2800] },
-            reservationStatus: { labels: ['Pending', 'Confirmed', 'Declined', 'Cancelled'], data: [2, 5, 1, 0] }
-          },
-          weekly: {
-            topProducts: { labels: ['Samsung Galaxy S21', 'LG OLED TV', 'Korean Beauty Set', 'Hyundai Parts', 'Korean Hanbok'], data: [18, 12, 35, 22, 8] },
-            categories: { labels: ['Electronics', 'Beauty', 'Accessories', 'Clothing'], data: [45, 35, 25, 20] },
-            salesTrend: { labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], data: [12000, 15000, 18000, 16000, 20000, 25000, 18000] },
-            reservationStatus: { labels: ['Pending', 'Confirmed', 'Declined', 'Cancelled'], data: [8, 25, 3, 2] }
-          },
-          monthly: {
-            topProducts: { labels: ['Samsung Galaxy S21', 'LG OLED TV', 'Korean Beauty Set', 'Hyundai Parts', 'Korean Hanbok'], data: [75, 48, 140, 88, 32] },
-            categories: { labels: ['Electronics', 'Beauty', 'Accessories', 'Clothing'], data: [180, 140, 100, 80] },
-            salesTrend: { labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'], data: [48000, 52000, 58000, 62000] },
-            reservationStatus: { labels: ['Pending', 'Confirmed', 'Declined', 'Cancelled'], data: [25, 100, 8, 5] }
-          },
-          yearly: {
-            topProducts: { labels: ['Samsung Galaxy S21', 'LG OLED TV', 'Korean Beauty Set', 'Hyundai Parts', 'Korean Hanbok'], data: [900, 576, 1680, 1056, 384] },
-            categories: { labels: ['Electronics', 'Beauty', 'Accessories', 'Clothing'], data: [2160, 1680, 1200, 960] },
-            salesTrend: { labels: ['Q1', 'Q2', 'Q3', 'Q4'], data: [180000, 200000, 220000, 240000] },
-            reservationStatus: { labels: ['Pending', 'Confirmed', 'Declined', 'Cancelled'], data: [300, 1200, 96, 60] }
-          }
+        // This will be populated by loadSalesData, return placeholder for now
+        return {
+          topProducts: { labels: [], data: [] },
+          categories: { labels: [], data: [] },
+          salesTrend: { labels: [], data: [] },
+          reservationStatus: { labels: ['Pending', 'Confirmed', 'Declined', 'Cancelled'], data: [0, 0, 0, 0] }
         };
-        return data[timeframe] || data.daily;
       }
 
       // Render charts
       function renderCharts(){
         var timeframe = getCurrentSalesTimeframe();
-        var chartData = getChartData(timeframe);
         
-        // Destroy existing charts
-        Chart.helpers.each(Chart.instances, function(instance) {
-          instance.destroy();
-        });
+        // Update sales trend title based on timeframe
+        var salesTrendTitle = document.getElementById('sales-trend-title');
+        if (salesTrendTitle) {
+          var titleMap = {
+            'daily': 'Daily Sales Trend',
+            'weekly': 'Weekly Sales Trend',
+            'monthly': 'Monthly Sales Trend',
+            'yearly': 'Yearly Sales Trend'
+          };
+          salesTrendTitle.textContent = titleMap[timeframe] || 'Sales Trend';
+        }
+        
+        // Load data from API first
+        loadSalesData(timeframe).then(function(salesData) {
+          // Destroy existing charts
+          Chart.helpers.each(Chart.instances, function(instance) {
+            instance.destroy();
+          });
+          
+          var chartData = {
+            topProducts: salesData.topProducts,
+            categories: salesData.categories,
+            salesTrend: salesData.salesTrend,
+            reservationStatus: salesData.reservationStatus
+          };
 
         // Top Products Chart
         var topProductsCtx = document.getElementById('topProductsChart');
@@ -1672,6 +1736,7 @@
             }
           });
         }
+      });
       }
 
       // Add Product Modal functionality
@@ -1683,6 +1748,27 @@
       var imageInput = document.getElementById('product-image');
       var imagePreview = document.getElementById('image-preview');
 
+      // Function to reset form
+      function resetAddProductForm() {
+        if (addProductForm) {
+          addProductForm.reset();
+        }
+        if (imagePreview) {
+          imagePreview.innerHTML = '';
+        }
+        if (imageInput) {
+          imageInput.value = '';
+        }
+      }
+
+      // Function to close modal
+      function closeAddProductModal() {
+        if (addProductModal) {
+          addProductModal.style.display = 'none';
+        }
+        resetAddProductForm();
+      }
+
       // Open modal
       if (addProductBtn) {
         addProductBtn.addEventListener('click', function(e) {
@@ -1690,7 +1776,7 @@
           e.stopPropagation();
           console.log('Add product button clicked');
           if (addProductModal) {
-          addProductModal.style.display = 'flex';
+            addProductModal.style.display = 'flex';
             console.log('Modal should be visible now');
           } else {
             console.error('Modal element not found');
@@ -1700,31 +1786,41 @@
         console.error('Add product button not found');
       }
 
-      // Close modal
+      // Close modal with X button
       if (closeModal) {
-        closeModal.addEventListener('click', function() {
-          addProductModal.style.display = 'none';
-          addProductForm.reset();
-          imagePreview.innerHTML = '';
+        closeModal.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeAddProductModal();
         });
       }
 
+      // Close modal with Cancel button
       if (cancelAdd) {
-        cancelAdd.addEventListener('click', function() {
-          addProductModal.style.display = 'none';
-          addProductForm.reset();
-          imagePreview.innerHTML = '';
+        cancelAdd.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeAddProductModal();
         });
       }
 
-      // Close modal when clicking outside
-      window.addEventListener('click', function(event) {
-        if (event.target === addProductModal) {
-          addProductModal.style.display = 'none';
-          addProductForm.reset();
-          imagePreview.innerHTML = '';
+      // Close modal when clicking outside (on the backdrop)
+      if (addProductModal) {
+        addProductModal.addEventListener('click', function(event) {
+          // Only close if clicking directly on the modal backdrop, not on modal-content
+          if (event.target === addProductModal) {
+            closeAddProductModal();
+          }
+        });
+        
+        // Prevent modal from closing when clicking inside modal-content
+        var modalContent = addProductModal.querySelector('.modal-content');
+        if (modalContent) {
+          modalContent.addEventListener('click', function(event) {
+            event.stopPropagation();
+          });
         }
-      });
+      }
 
       // Image preview
       if (imageInput) {
@@ -2094,6 +2190,20 @@
           renderCharts();
         });
       });
+      
+      
+      // Refresh when sales section becomes active
+      var salesSection = document.getElementById('sales');
+      if (salesSection) {
+        var observer = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.target.classList.contains('active')) {
+              renderCharts();
+            }
+          });
+        });
+        observer.observe(salesSection, { attributes: true, attributeFilter: ['class'] });
+      }
 
       // Add export and print functionality
       document.getElementById('export-csv-btn').addEventListener('click', function() {
@@ -2250,12 +2360,22 @@
       bindQuantitySteppers();
       renderInventory();
       loadReservationsFromServer(); // Load reservations from database
-      renderCharts();
+      renderCharts(); // Load sales data and render charts
       renderCustomerTable();
       renderProductHistory();
       
       // Check for low stock on page load
       updateLowStockAlerts();
+      
+      // Also refresh when user focuses the window
+      window.addEventListener('focus', function() {
+        loadReservationsFromServer();
+        loadProductsFromServer();
+        var salesSection = document.getElementById('sales');
+        if (salesSection && salesSection.classList.contains('active')) {
+          renderCharts();
+        }
+      });
       
       // Monitor for stock changes from other tabs/windows
       window.addEventListener('storage', function(e) {
@@ -2307,6 +2427,134 @@
       setTimeout(function() {
         renderProductHistory(true);
       }, 1000);
+
+      // ==================== REAL-TIME UPDATES (WebSocket) ====================
+      var socket = null;
+      var API_BASE_URL_WS = (window.APP_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+      
+      // Initialize WebSocket connection
+      function initWebSocket() {
+        try {
+          socket = io(API_BASE_URL_WS, {
+            transports: ['websocket', 'polling'],
+            reconnection: true,
+            reconnectionDelay: 1000,
+            reconnectionAttempts: 5
+          });
+          
+          socket.on('connect', function() {
+            console.log('🔌 Connected to real-time server');
+            // Join admin room
+            if (currentUser && currentUser.role) {
+              socket.emit('join-room', 'admin');
+            }
+          });
+          
+          socket.on('disconnect', function() {
+            console.log('🔌 Disconnected from real-time server');
+          });
+          
+          socket.on('connect_error', function(error) {
+            console.warn('⚠️ WebSocket connection error:', error);
+          });
+          
+          // Listen for inventory updates
+          socket.on('inventory:updated', function() {
+            console.log('📦 Inventory updated - refreshing...');
+            loadProductsFromServer();
+            updateLowStockAlerts();
+          });
+          
+          // Listen for product updates
+          socket.on('product:created', function(data) {
+            console.log('➕ New product created:', data);
+            loadProductsFromServer();
+          });
+          
+          socket.on('product:updated', function(data) {
+            console.log('✏️ Product updated:', data);
+            loadProductsFromServer();
+          });
+          
+          socket.on('product:deleted', function(data) {
+            console.log('🗑️ Product deleted:', data);
+            loadProductsFromServer();
+          });
+          
+          socket.on('product:stock-changed', function(data) {
+            console.log('📊 Stock changed:', data);
+            loadProductsFromServer();
+          });
+          
+          // Listen for reservation updates
+          socket.on('reservations:updated', function() {
+            console.log('📋 Reservations updated - refreshing...');
+            loadReservationsFromServer();
+          });
+          
+          socket.on('reservation:created', function(data) {
+            console.log('✨ New reservation created:', data);
+            loadReservationsFromServer();
+            updateLowStockAlerts();
+          });
+          
+          socket.on('reservation:status-changed', function(data) {
+            console.log('🔄 Reservation status changed:', data);
+            loadReservationsFromServer();
+          });
+          
+          // Listen for sales updates
+          socket.on('sales:updated', function() {
+            console.log('💰 Sales updated - refreshing charts...');
+            var salesSection = document.getElementById('sales');
+            if (salesSection && salesSection.classList.contains('active')) {
+              renderCharts();
+            }
+          });
+          
+          // Listen for inventory movement updates
+          socket.on('inventory:movement-created', function(data) {
+            console.log('📝 Inventory movement created:', data);
+            renderProductHistory();
+          });
+          
+          // Listen for customer updates
+          socket.on('customer:updated', function(data) {
+            console.log('👤 Customer updated:', data);
+            renderCustomerTable();
+          });
+          
+        } catch (error) {
+          console.error('Failed to initialize WebSocket:', error);
+        }
+      }
+      
+      // Initialize WebSocket on page load
+      if (typeof io !== 'undefined') {
+        initWebSocket();
+      } else {
+        console.warn('⚠️ Socket.io not loaded, real-time updates disabled');
+      }
+      
+      // Enhanced polling with reduced intervals (fallback if WebSocket fails)
+      // Auto-refresh reservations every 3 seconds (reduced from 5)
+      setInterval(function() {
+        loadReservationsFromServer();
+      }, 3000);
+      
+      // Auto-refresh sales data every 15 seconds (reduced from 30) when active
+      setInterval(function() {
+        if (document.getElementById('sales') && document.getElementById('sales').classList.contains('active')) {
+          renderCharts();
+        }
+      }, 15000);
+      
+      // Auto-refresh inventory every 5 seconds
+      setInterval(function() {
+        if (document.getElementById('inventory') && document.getElementById('inventory').classList.contains('active')) {
+          loadProductsFromServer();
+        }
+      }, 5000);
 
     })();
   </script>

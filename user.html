@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
 </head>
 <body>
   <!-- Sidebar -->
@@ -196,6 +197,13 @@
       return;
     }
     var currentUser = session.user;
+    if (!currentUser || !currentUser.id) {
+      console.error('Current user not found or missing ID');
+      // Fallback - redirect to login if user is invalid
+      window.location.replace('login.html');
+      return;
+    }
+    
     var accountNameField = document.getElementById('account-name');
     var accountEmailField = document.getElementById('account-email');
     if (accountNameField) accountNameField.textContent = currentUser.name || 'Customer';
@@ -206,17 +214,181 @@
 
     var reservations = JSON.parse(localStorage.getItem('reservations') || '[]');
     var cart = JSON.parse(localStorage.getItem('cart') || '[]');
+    var lastReservationSync = localStorage.getItem('lastReservationSync') || '0';
+    
+    // API configuration
+    var API_BASE_URL = (window.APP_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+    var DEFAULT_PRODUCT_IMAGE = 'https://via.placeholder.com/400?text=No+Image';
+    
+    // Function to resolve product image URL
+    function resolveProductImage(rawImageValue) {
+      if (rawImageValue === null || rawImageValue === undefined) {
+        return DEFAULT_PRODUCT_IMAGE;
+      }
+      var value = String(rawImageValue).trim();
+      if (!value || value === 'null' || value === 'undefined') {
+        return DEFAULT_PRODUCT_IMAGE;
+      }
+      if (/^(data:|blob:|https?:\/\/)/i.test(value)) {
+        return value;
+      }
+      var normalizedBase = API_BASE_URL;
+      var normalizedPath = value.replace(/^\/+/, '');
+      return normalizedBase + '/' + normalizedPath;
+    }
+    
+    // Load products from API
+    function loadProductsFromServer() {
+      return fetch(API_BASE_URL + '/api/products')
+        .then(function(response) {
+          if (!response.ok) {
+            throw new Error('Failed to fetch products');
+          }
+          return response.json();
+        })
+        .then(function(apiProducts) {
+          if (!Array.isArray(apiProducts)) {
+            console.warn('Unexpected products response, falling back to localStorage');
+            return;
+          }
+
+          products = apiProducts.map(function(apiProduct) {
+            var localId = 'p' + apiProduct.id;
+            var resolvedImage = resolveProductImage(apiProduct.image_url || apiProduct.image);
+            return {
+              id: localId,
+              name: apiProduct.name,
+              brand: apiProduct.brand || 'Unknown',
+              category: apiProduct.category_name || 'Uncategorized',
+              type: apiProduct.type || 'Product',
+              size: apiProduct.size || 'One Size',
+              condition: apiProduct.condition_grade || 'Good',
+              price: parseFloat(apiProduct.retail_price || 0),
+              originalPrice: apiProduct.original_price ? parseFloat(apiProduct.original_price) : null,
+              stock: apiProduct.stock_quantity || 0,
+              availability: (apiProduct.stock_quantity || 0) > 0 ? 'In Stock' : 'Out of Stock',
+              image: resolvedImage
+            };
+          });
+
+          localStorage.setItem('products', JSON.stringify(products));
+          renderProducts();
+        })
+        .catch(function(error) {
+          console.error('Failed to load products from server. Using cached data.', error);
+          // Fallback to localStorage if API fails
+          var savedProducts = localStorage.getItem('products');
+          if (savedProducts) {
+            try {
+              var adminProducts = JSON.parse(savedProducts);
+              products = adminProducts.map(function(p) {
+                return Object.assign({}, p, {
+                  image: resolveProductImage(p.image)
+                });
+              });
+              renderProducts();
+            } catch(e) {
+              console.error('Failed to parse cached products:', e);
+            }
+          }
+        });
+    }
+    
+    // Load reservations from database
+    function loadUserReservationsFromServer() {
+      if (!currentUser || !currentUser.id) return;
+      
+      return fetch(API_BASE_URL + '/api/reservations/user/' + currentUser.id)
+        .then(function(response) {
+          if (!response.ok) {
+            throw new Error('Failed to fetch reservations');
+          }
+          return response.json();
+        })
+        .then(function(data) {
+          var serverReservations = Array.isArray(data) ? data : [];
+          
+          // Convert server format to local format
+          var convertedReservations = serverReservations.map(function(serverRes) {
+            var reservedDate = serverRes.reserved_at ? new Date(serverRes.reserved_at) : new Date();
+            return {
+              id: serverRes.id,
+              reservation_code: serverRes.reservation_code,
+              productId: serverRes.product_id,
+              productName: serverRes.product_name || 'Unknown Product',
+              productImage: serverRes.image_url || 'https://via.placeholder.com/70?text=No+Image',
+              price: parseFloat(serverRes.reserved_price || 0),
+              status: serverRes.status || 'Pending',
+              date: reservedDate.toLocaleDateString(),
+              time: reservedDate.toLocaleTimeString(),
+              customerId: serverRes.customer_id,
+              customerName: (serverRes.first_name || '') + ' ' + (serverRes.last_name || ''),
+              customerEmail: serverRes.customer_email || '',
+              reservationDate: reservedDate.toISOString(),
+              expirationDate: serverRes.pickup_at ? new Date(serverRes.pickup_at).toISOString() : null,
+              pickupLocation: 'Seoul Surplus Store - Main Branch',
+              receiptGenerated: serverRes.status === 'Confirmed',
+              receiptNumber: serverRes.status === 'Confirmed' ? serverRes.reservation_code : null,
+              confirmedDate: serverRes.status === 'Confirmed' ? reservedDate.toISOString() : null,
+              productDetails: {
+                brand: 'Unknown',
+                category: 'Unknown',
+                type: 'Unknown',
+                size: 'One Size',
+                condition: 'Good',
+                originalPrice: parseFloat(serverRes.reserved_price || 0)
+              }
+            };
+          });
+          
+          // Check for status changes and show notifications
+          checkForStatusChanges(reservations, convertedReservations);
+          
+          // Update local reservations
+          reservations = convertedReservations;
+          localStorage.setItem('reservations', JSON.stringify(reservations));
+          localStorage.setItem('lastReservationSync', Date.now().toString());
+          
+          renderReservations();
+          updateUserStats();
+          
+          return reservations;
+        })
+        .catch(function(error) {
+          console.error('Error loading reservations from server:', error);
+          // Continue with local reservations if server fails
+          return reservations;
+        });
+    }
+    
+    // Check for status changes and show notifications
+    function checkForStatusChanges(oldReservations, newReservations) {
+      var oldMap = {};
+      oldReservations.forEach(function(r) {
+        oldMap[r.id] = r.status;
+      });
+      
+      newReservations.forEach(function(newRes) {
+        var oldStatus = oldMap[newRes.id];
+        var newStatus = newRes.status;
+        
+        if (oldStatus && oldStatus !== newStatus) {
+          if (newStatus === 'Confirmed') {
+            showNotification('🎉 Your reservation for ' + newRes.productName + ' has been CONFIRMED! Receipt #' + (newRes.reservation_code || newRes.id) + ' is ready for pickup.');
+          } else if (newStatus === 'Declined') {
+            showNotification('❌ Your reservation for ' + newRes.productName + ' has been DECLINED. Please contact support if you have questions.');
+          } else if (newStatus === 'Cancelled') {
+            showNotification('⚠️ Your reservation for ' + newRes.productName + ' has been CANCELLED.');
+          }
+        }
+      });
+    }
 
     // Debug: Log reservations on load
     console.log('Loaded reservations from localStorage:', reservations);
 
-    // Load products from localStorage (admin uploaded products)
-    var savedProducts = localStorage.getItem('products');
-    if (savedProducts) {
-      var adminProducts = JSON.parse(savedProducts);
-      // Set products to admin products (no default products to merge with)
-      products = adminProducts;
-    }
+    // Load products from API on page load
+    loadProductsFromServer();
 
   // Navigation
   var sections = Array.from(document.querySelectorAll('.section'));
@@ -288,9 +460,10 @@
         
         var discount = Math.round((1 - product.price / product.originalPrice) * 100);
         var stockInfo = getStockLevel(product.stock);
+        var productImage = resolveProductImage(product.image);
         
         productCard.innerHTML = `
-          <img src="${product.image}" alt="${product.name}">
+          <img src="${productImage}" alt="${product.name}" onerror="this.onerror=null;this.src='${DEFAULT_PRODUCT_IMAGE}';">
           <div class="info">
             <p class="name">${product.name}</p>
             <p class="brand">${product.brand}</p>
@@ -501,74 +674,143 @@
         return;
       }
       
-      // Decrease stock in database
+      // Decrease stock in database and create reservations
       var dbProductId = productId.toString().startsWith('p') ? productId.toString().substring(1) : productId;
+      var userId = currentUser ? currentUser.id : null;
       
-      fetch('http://localhost:3000/api/products/' + dbProductId + '/decrease-stock', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ quantity: qty })
-      })
-      .then(function(response) {
-        return response.json().then(function(data) {
-          if (!response.ok) {
-            throw new Error(data.error || 'Failed to decrease stock');
-          }
-          return data;
-        });
-      })
-      .then(function(result) {
-        console.log('Stock decreased in database:', result);
-        
-        // Update local product stock
-        product.stock = result.newStock;
-        
-        // Create that many reservations
-        for (var i = 0; i < qty; i++) {
-          var reservation = {
-            id: Date.now().toString() + '_' + i,
-            productId: productId,
-            productName: product.name,
-            productImage: product.image,
-            price: product.price,
-            status: 'Pending',
-            date: new Date().toLocaleDateString(),
-            time: new Date().toLocaleTimeString(),
-            customerId: 'customer_' + Date.now(),
-            customerName: 'Customer',
-            customerEmail: 'customer@example.com',
-            customerPhone: '+1 (555) 000-0000',
-            reservationDate: new Date().toISOString(),
-            expirationDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days from now
-            pickupLocation: 'Seoul Surplus Store - Main Branch',
-            receiptGenerated: false,
-            receiptNumber: null,
-            productDetails: {
-              brand: product.brand,
-              category: product.category,
-              type: product.type,
-              size: product.size,
-              condition: product.condition,
-              originalPrice: product.originalPrice
+      if (!userId) {
+        showToast('Error: User ID not found. Please log in again.');
+        return;
+      }
+      
+      // First, get or create customer record
+      fetch(API_BASE_URL + '/api/customers/user/' + userId)
+        .then(function(response) {
+          return response.json().then(function(data) {
+            if (!response.ok) {
+              throw new Error(data.error || 'Failed to get customer record');
             }
-          };
-          reservations.push(reservation);
-        }
-        
-        localStorage.setItem('reservations', JSON.stringify(reservations));
-        incrementDailyOrderCount(qty);
-        updateDailyLimitDisplay();
-        showToast(`${qty} × ${product.name} reserved successfully!`);
-        renderProducts();
-        renderReservations();
-        updateUserStats();
-      })
-      .catch(function(error) {
-        console.error('Error decreasing stock:', error);
-        showToast('Error: ' + error.message);
-      });
+            return data.customer_id;
+          });
+        })
+        .then(function(customerId) {
+          // Create reservations in database
+          var reservationPromises = [];
+          for (var i = 0; i < qty; i++) {
+            reservationPromises.push(
+              fetch(API_BASE_URL + '/api/reservations', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  customer_id: customerId,
+                  product_id: dbProductId,
+                  reserved_price: product.price,
+                  notes: 'Reserved by customer',
+                  created_by: userId
+                })
+              })
+            );
+          }
+          
+          // Also decrease stock
+          return Promise.all([
+            Promise.all(reservationPromises),
+            fetch(API_BASE_URL + '/api/products/' + dbProductId + '/decrease-stock', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ quantity: qty })
+            })
+          ]).then(function(results) {
+            // Pass customerId through the chain
+            return {
+              customerId: customerId,
+              reservationResults: results[0],
+              stockResult: results[1]
+            };
+          });
+        })
+        .then(function(allData) {
+          var customerId = allData.customerId;
+          var reservationResults = allData.reservationResults;
+          var stockResult = allData.stockResult;
+          
+          return Promise.all([
+            Promise.all(reservationResults.map(function(r) { return r.json(); })),
+            stockResult.json()
+          ]).then(function(results) {
+            return {
+              customerId: customerId,
+              reservationData: results[0],
+              stockData: results[1]
+            };
+          });
+        })
+        .then(function(allData) {
+          var customerId = allData.customerId;
+          var reservationData = allData.reservationData;
+          var stockData = allData.stockData;
+          
+          if (!stockData.success) {
+            throw new Error(stockData.error || 'Failed to decrease stock');
+          }
+          
+          // Update local product stock
+          product.stock = stockData.newStock;
+          
+          // Add reservations to local array for display
+          reservationData.forEach(function(reservationResult, i) {
+            if (reservationResult.success) {
+              var reservation = {
+                id: reservationResult.id,
+                reservation_code: reservationResult.reservation_code,
+                productId: productId,
+                productName: product.name,
+                productImage: resolveProductImage(product.image),
+                price: product.price,
+                status: 'Pending',
+                date: new Date().toLocaleDateString(),
+                time: new Date().toLocaleTimeString(),
+                customerId: customerId,
+                customerName: currentUser.name || 'Customer',
+                customerEmail: currentUser.email || '',
+                reservationDate: new Date().toISOString(),
+                expirationDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+                pickupLocation: 'Seoul Surplus Store - Main Branch',
+                receiptGenerated: false,
+                receiptNumber: null,
+                productDetails: {
+                  brand: product.brand,
+                  category: product.category,
+                  type: product.type,
+                  size: product.size,
+                  condition: product.condition,
+                  originalPrice: product.originalPrice
+                }
+              };
+              reservations.push(reservation);
+            }
+          });
+          
+          localStorage.setItem('reservations', JSON.stringify(reservations));
+          incrementDailyOrderCount(qty);
+          updateDailyLimitDisplay();
+          showToast(`${qty} × ${product.name} reserved successfully!`);
+          renderProducts();
+          renderReservations();
+          updateUserStats();
+        })
+        .catch(function(error) {
+          console.error('Error creating reservation:', error);
+          var errorMsg = error.message || 'Unknown error occurred';
+          if (errorMsg.includes('HTML') || errorMsg.includes('DOCTYPE')) {
+            errorMsg = 'Server connection error. Please make sure the server is running on ' + API_BASE_URL;
+          }
+          showToast('Error: ' + errorMsg);
+        });
     }
 
     // Add to cart
@@ -580,7 +822,7 @@
         var nextQty = Math.min(product.stock, existing.quantity + 1);
         existing.quantity = nextQty;
       } else {
-        cart.push({ productId: product.id, name: product.name, price: product.price, image: product.image, quantity: 1 });
+        cart.push({ productId: product.id, name: product.name, price: product.price, image: resolveProductImage(product.image), quantity: 1 });
       }
       localStorage.setItem('cart', JSON.stringify(cart));
       showToast(product.name + ' added to cart');
@@ -644,11 +886,12 @@
         totalItemsCount += item.quantity;
         totalAmountValue += itemTotal;
         
+        var itemImage = resolveProductImage(item.image);
         row.innerHTML = `
           <td><input type="checkbox" class="item-checkbox" data-product-id="${item.productId}"></td>
           <td>
             <div class="product-info">
-              <img src="${item.image}" alt="${item.name}" class="product-thumb">
+              <img src="${itemImage}" alt="${item.name}" class="product-thumb" onerror="this.onerror=null;this.src='${DEFAULT_PRODUCT_IMAGE}';">
               <div>
                 <div class="product-name">${item.name}</div>
                 <div class="product-id">ID: ${item.productId}</div>
@@ -718,102 +961,193 @@
         return;
       }
       
-      var totalReserved = 0;
-      var stockUpdatePromises = [];
+      var userId = currentUser ? currentUser.id : null;
       
-      // First, decrease stock in database for all items
-      selectedItems.forEach(function(item){
-        var product = products.find(p => p.id === item.productId);
-        if (product && product.stock >= item.quantity) {
-          var dbProductId = item.productId.toString().startsWith('p') ? item.productId.toString().substring(1) : item.productId;
-          
-          stockUpdatePromises.push(
-            fetch('http://localhost:3000/api/products/' + dbProductId + '/decrease-stock', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({ quantity: item.quantity })
-            })
-            .then(function(response) {
-              return response.json().then(function(data) {
-                if (!response.ok) {
-                  throw new Error(data.error || 'Failed to decrease stock for ' + item.name);
-                }
-                return { product: product, item: item, result: data };
-              });
-            })
-          );
-        }
-      });
+      if (!userId) {
+        showToast('Error: User ID not found. Please log in again.');
+        return;
+      }
       
-      // Wait for all stock updates to complete
-      Promise.all(stockUpdatePromises)
-      .then(function(results) {
-        results.forEach(function(updateResult) {
-          var product = updateResult.product;
-          var item = updateResult.item;
-          var result = updateResult.result;
-          
-          // Update local product stock
-          product.stock = result.newStock;
-          
-          // Create reservation for each item
-          for (var i = 0; i < item.quantity; i++) {
-            var reservation = {
-              id: Date.now().toString() + '_' + totalReserved + '_' + i,
-              productId: item.productId,
-              productName: item.name,
-              productImage: item.image,
-              price: item.price,
-              status: 'Pending',
-              date: new Date().toLocaleDateString(),
-              time: new Date().toLocaleTimeString(),
-              customerId: 'customer_' + Date.now(),
-              customerName: 'Customer',
-              customerEmail: 'customer@example.com',
-              customerPhone: '+1 (555) 000-0000',
-              reservationDate: new Date().toISOString(),
-              expirationDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days from now
-              pickupLocation: 'Seoul Surplus Store - Main Branch',
-              receiptGenerated: false,
-              receiptNumber: null,
-              productDetails: {
-                brand: item.brand || 'Unknown',
-                category: item.category || 'Unknown',
-                type: item.type || 'Unknown',
-                size: item.size || 'One Size',
-                condition: item.condition || 'Good',
-                originalPrice: item.originalPrice || item.price
-              }
-            };
-            reservations.push(reservation);
-            totalReserved++;
+      // First, get or create customer record
+      fetch(API_BASE_URL + '/api/customers/user/' + userId)
+        .then(function(response) {
+          // Check if response is actually JSON
+          const contentType = response.headers.get('content-type');
+          if (!contentType || !contentType.includes('application/json')) {
+            return response.text().then(function(text) {
+              console.error('Server returned non-JSON response:', text.substring(0, 200));
+              throw new Error('Server error: Received HTML instead of JSON. Is the server running?');
+            });
           }
-        });
-        
-        if (totalReserved > 0) {
-          localStorage.setItem('reservations', JSON.stringify(reservations));
-          incrementDailyOrderCount(totalReserved);
-          updateDailyLimitDisplay();
-          showToast(totalReserved + ' items reserved successfully!');
-          renderReservations();
-          renderProducts();
-          updateUserStats();
+          return response.json().then(function(data) {
+            if (!response.ok) {
+              throw new Error(data.error || 'Failed to get customer record');
+            }
+            return data.customer_id;
+          });
+        })
+        .then(function(customerId) {
+          var totalReserved = 0;
+          var reservationPromises = [];
+          var stockUpdatePromises = [];
           
-          // Remove reserved items from cart
-          var selectedProductIds = selectedItems.map(function(item){ return item.productId; });
-          cart = cart.filter(function(item){ return !selectedProductIds.includes(item.productId); });
-          localStorage.setItem('cart', JSON.stringify(cart));
-          renderCart();
-        } else {
-          showToast('Unable to reserve selected items. Please check stock availability.');
-        }
-      })
-      .catch(function(error) {
-        console.error('Error decreasing stock:', error);
-        showToast('Error: ' + error.message);
-      });
+          // Process each selected item
+          selectedItems.forEach(function(item){
+            var product = products.find(p => p.id === item.productId);
+            if (product && product.stock >= item.quantity) {
+              var dbProductId = item.productId.toString().startsWith('p') ? item.productId.toString().substring(1) : item.productId;
+              
+              // Create reservations in database
+              for (var i = 0; i < item.quantity; i++) {
+                reservationPromises.push(
+                  fetch(API_BASE_URL + '/api/reservations', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                      customer_id: customerId,
+                      product_id: dbProductId,
+                      reserved_price: item.price,
+                      notes: 'Reserved by customer from cart',
+                      created_by: userId
+                    })
+                  })
+                );
+              }
+              
+              // Decrease stock
+              stockUpdatePromises.push(
+                fetch(API_BASE_URL + '/api/products/' + dbProductId + '/decrease-stock', {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json'
+                  },
+                  body: JSON.stringify({ quantity: item.quantity })
+                })
+                .then(function(response) {
+                  return response.json().then(function(data) {
+                    if (!response.ok) {
+                      throw new Error(data.error || 'Failed to decrease stock for ' + item.name);
+                    }
+                    return { product: product, item: item, result: data };
+                  });
+                })
+              );
+            }
+          });
+          
+          // Wait for all operations to complete
+          return Promise.all([
+            Promise.all(reservationPromises),
+            Promise.all(stockUpdatePromises)
+          ]).then(function(results) {
+            return {
+              customerId: customerId,
+              reservationResults: results[0],
+              stockResults: results[1]
+            };
+          });
+        })
+        .then(function(allResults) {
+          var customerId = allResults.customerId;
+          var reservationResults = allResults.reservationResults;
+          var stockResults = allResults.stockResults;
+          
+          // Parse reservation results
+          return Promise.all(
+            reservationResults.map(function(r) { return r.json(); })
+          ).then(function(reservationData) {
+            // Return all data needed for processing
+            return {
+              customerId: customerId,
+              reservationData: reservationData,
+              stockResults: stockResults
+            };
+          });
+        })
+        .then(function(allData) {
+          var customerId = allData.customerId;
+          var reservationData = allData.reservationData;
+          var stockResults = allData.stockResults;
+          var totalReserved = 0;
+          
+          // Update product stock
+          stockResults.forEach(function(updateResult) {
+            var product = updateResult.product;
+            var result = updateResult.result;
+            product.stock = result.newStock;
+          });
+          
+          // Create a map to track which item each reservation belongs to
+          var reservationIndex = 0;
+          selectedItems.forEach(function(item) {
+            var product = products.find(p => p.id === item.productId);
+            if (product) {
+              for (var i = 0; i < item.quantity; i++) {
+                if (reservationIndex < reservationData.length && reservationData[reservationIndex].success) {
+                  var reservationResult = reservationData[reservationIndex];
+                  var reservation = {
+                    id: reservationResult.id,
+                    reservation_code: reservationResult.reservation_code,
+                    productId: item.productId,
+                    productName: item.name,
+                    productImage: resolveProductImage(item.image),
+                    price: item.price,
+                    status: 'Pending',
+                    date: new Date().toLocaleDateString(),
+                    time: new Date().toLocaleTimeString(),
+                    customerId: customerId,
+                    customerName: currentUser.name || 'Customer',
+                    customerEmail: currentUser.email || '',
+                    reservationDate: new Date().toISOString(),
+                    expirationDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+                    pickupLocation: 'Seoul Surplus Store - Main Branch',
+                    receiptGenerated: false,
+                    receiptNumber: null,
+                    productDetails: {
+                      brand: item.brand || 'Unknown',
+                      category: item.category || 'Unknown',
+                      type: item.type || 'Unknown',
+                      size: item.size || 'One Size',
+                      condition: item.condition || 'Good',
+                      originalPrice: item.originalPrice || item.price
+                    }
+                  };
+                  reservations.push(reservation);
+                  totalReserved++;
+                }
+                reservationIndex++;
+              }
+            }
+          });
+          
+          if (totalReserved > 0) {
+            localStorage.setItem('reservations', JSON.stringify(reservations));
+            incrementDailyOrderCount(totalReserved);
+            updateDailyLimitDisplay();
+            showToast(totalReserved + ' items reserved successfully!');
+            renderReservations();
+            renderProducts();
+            updateUserStats();
+            
+            // Remove reserved items from cart
+            var selectedProductIds = selectedItems.map(function(item){ return item.productId; });
+            cart = cart.filter(function(item){ return !selectedProductIds.includes(item.productId); });
+            localStorage.setItem('cart', JSON.stringify(cart));
+            renderCart();
+          } else {
+            showToast('Unable to reserve selected items. Please check stock availability.');
+          }
+        })
+        .catch(function(error) {
+          console.error('Error creating reservations:', error);
+          var errorMsg = error.message || 'Unknown error occurred';
+          if (errorMsg.includes('HTML') || errorMsg.includes('DOCTYPE') || errorMsg.includes('404')) {
+            errorMsg = 'Server connection error. Please make sure the server is running and the endpoint exists.';
+          }
+          showToast('Error: ' + errorMsg);
+        });
     }
 
     // Cancel user reservation
@@ -891,6 +1225,7 @@
             <p class="reservation-price">$${reservation.price}</p>
             <p class="reservation-date">Reserved: ${reservation.date} at ${reservation.time}</p>
             <span class="reservation-status ${statusClass}">${reservation.status}</span>
+            ${reservation.status === 'Declined' ? '<p style="color: #dc2626; margin-top: 8px; font-weight: 600;">⚠️ This reservation has been declined by the admin.</p>' : ''}
             
             ${reservation.status === 'Confirmed' && reservation.receiptGenerated ? `
               <div class="receipt-info">
@@ -967,9 +1302,10 @@
       function cardHtml(product){
         var discount = Math.round((1 - product.price / product.originalPrice) * 100);
         var stockInfo = getStockLevel(product.stock);
+        var productImage = resolveProductImage(product.image);
         return `
           <div class="product-card">
-            <img src="${product.image}" alt="${product.name}">
+            <img src="${productImage}" alt="${product.name}" onerror="this.onerror=null;this.src='${DEFAULT_PRODUCT_IMAGE}';">
             <div class="info">
               <p class="name">${product.name}</p>
               <p class="brand">${product.brand}</p>
@@ -1045,9 +1381,115 @@
     renderHomeSections();
     renderCart();
     updateDailyLimitDisplay();
+    loadUserReservationsFromServer(); // Load from database first
     renderReservations();
     checkForNewConfirmations();
     updateUserStats();
+    
+    // ==================== REAL-TIME UPDATES (WebSocket) ====================
+    var socket = null;
+    var API_BASE_URL_WS = (window.APP_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+    
+    // Initialize WebSocket connection
+    function initWebSocket() {
+      try {
+        socket = io(API_BASE_URL_WS, {
+          transports: ['websocket', 'polling'],
+          reconnection: true,
+          reconnectionDelay: 1000,
+          reconnectionAttempts: 5
+        });
+        
+        socket.on('connect', function() {
+          console.log('🔌 Connected to real-time server');
+          // Join customer room
+          if (currentUser && currentUser.id) {
+            socket.emit('join-room', 'customer');
+            socket.emit('join-room', 'customer:' + currentUser.id);
+          }
+        });
+        
+        socket.on('disconnect', function() {
+          console.log('🔌 Disconnected from real-time server');
+        });
+        
+        socket.on('connect_error', function(error) {
+          console.warn('⚠️ WebSocket connection error:', error);
+        });
+        
+        // Listen for reservation updates
+        socket.on('reservations:updated', function() {
+          console.log('📋 Reservations updated - refreshing...');
+          loadUserReservationsFromServer();
+        });
+        
+        socket.on('reservation:status-changed', function(data) {
+          console.log('🔄 Reservation status changed:', data);
+          // Check if this reservation belongs to current user
+          if (data.created_by && currentUser && String(data.created_by) === String(currentUser.id)) {
+            loadUserReservationsFromServer();
+            // Show notification
+            var statusMessages = {
+              'Confirmed': 'Your reservation has been confirmed!',
+              'Declined': 'Your reservation has been declined.',
+              'Cancelled': 'Your reservation has been cancelled.'
+            };
+            var message = statusMessages[data.status] || 'Your reservation status has been updated.';
+            showNotification(message, data.status === 'Confirmed' ? 'success' : 'warning');
+          }
+        });
+        
+        // Listen for product updates (for availability changes)
+        socket.on('inventory:updated', function() {
+          console.log('📦 Inventory updated - refreshing products...');
+          loadProductsFromServer();
+        });
+        
+        socket.on('product:stock-changed', function(data) {
+          console.log('📊 Product stock changed:', data);
+          loadProductsFromServer();
+        });
+        
+        socket.on('product:created', function(data) {
+          console.log('➕ New product created:', data);
+          loadProductsFromServer();
+        });
+        
+        socket.on('product:updated', function(data) {
+          console.log('✏️ Product updated:', data);
+          loadProductsFromServer();
+        });
+        
+      } catch (error) {
+        console.error('Failed to initialize WebSocket:', error);
+      }
+    }
+    
+    // Initialize WebSocket on page load
+    if (typeof io !== 'undefined') {
+      initWebSocket();
+    } else {
+      console.warn('⚠️ Socket.io not loaded, real-time updates disabled');
+    }
+    
+    // Enhanced polling with reduced intervals (fallback if WebSocket fails)
+    // Auto-refresh reservations every 5 seconds (reduced from 10)
+    setInterval(function() {
+      loadUserReservationsFromServer();
+    }, 5000);
+    
+    // Auto-refresh products every 10 seconds
+    setInterval(function() {
+      if (document.getElementById('products') && document.getElementById('products').classList.contains('active')) {
+        renderProducts();
+      }
+    }, 10000);
+    
+    // Also refresh when user focuses the window
+    window.addEventListener('focus', function() {
+      loadUserReservationsFromServer();
+      renderProducts();
+    });
 
     // Live sync: update reservations and notifications when admin updates localStorage
     window.addEventListener('storage', function(e){

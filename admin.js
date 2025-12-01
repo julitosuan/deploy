@@ -66,15 +66,81 @@
 
   function bindLogout(){
     var buttons = document.querySelectorAll('[data-action="logout"], #sidebar-logout-btn');
+    var logoutModal = document.getElementById('logout-modal');
+    var confirmLogoutBtn = document.getElementById('confirm-logout');
+    var cancelLogoutBtn = document.getElementById('cancel-logout');
+    var closeLogoutModal = document.getElementById('close-logout-modal');
+    
+    function showLogoutModal(){
+      if (logoutModal) {
+        logoutModal.style.display = 'flex';
+      }
+    }
+    
+    function hideLogoutModal(){
+      if (logoutModal) {
+        logoutModal.style.display = 'none';
+      }
+    }
+    
+    function performLogout(){
+      auth.logout('Manual logout');
+      hideLogoutModal();
+      redirectToLogin();
+    }
+    
+    // Open logout modal when logout button is clicked
     buttons.forEach(function(btn){
       btn.addEventListener('click', function(e){
         e.preventDefault();
-        if (confirm('Are you sure you want to logout?')) {
-          auth.logout('Manual logout');
-          redirectToLogin();
-        }
+        e.stopPropagation();
+        showLogoutModal();
       });
     });
+    
+    // Confirm logout
+    if (confirmLogoutBtn) {
+      confirmLogoutBtn.addEventListener('click', function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        performLogout();
+      });
+    }
+    
+    // Cancel logout
+    if (cancelLogoutBtn) {
+      cancelLogoutBtn.addEventListener('click', function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        hideLogoutModal();
+      });
+    }
+    
+    // Close modal with X button
+    if (closeLogoutModal) {
+      closeLogoutModal.addEventListener('click', function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        hideLogoutModal();
+      });
+    }
+    
+    // Close modal when clicking outside
+    if (logoutModal) {
+      logoutModal.addEventListener('click', function(event) {
+        if (event.target === logoutModal) {
+          hideLogoutModal();
+        }
+      });
+      
+      // Prevent modal from closing when clicking inside modal-content
+      var modalContent = logoutModal.querySelector('.modal-content');
+      if (modalContent) {
+        modalContent.addEventListener('click', function(event) {
+          event.stopPropagation();
+        });
+      }
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function(){

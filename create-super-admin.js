@@ -30,6 +30,7 @@ async function createSuperAdmin() {
       console.log('✅ Created superAdmin role');
     } else {
       superAdminRoleId = existingRoles[0].id;
+      
       console.log('✅ superAdmin role already exists');
     }
 

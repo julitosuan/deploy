@@ -60,83 +60,7 @@
     }
   });
 
-  const DEFAULT_USERS = [
-    {
-      id: 'user-super',
-      name: 'Han Seo-jun',
-      email: 'super@ksurplus.com',
-      password: hashPassword('super!123'),
-      role: 'superAdmin',
-      type: 'admin',
-      phone: '+82 10-1234-5678',
-      timezone: 'Asia/Seoul',
-      avatar: '',
-      settings: {
-        notifyLowStock: true,
-        notifyReservation: true
-      }
-    },
-    {
-      id: 'user-admin',
-      name: 'Jisoo Kwon',
-      email: 'admin@ksurplus.com',
-      password: hashPassword('admin!123'),
-      role: 'admin',
-      type: 'admin',
-      phone: '+82 10-4321-9876',
-      timezone: 'Asia/Seoul',
-      avatar: '',
-      settings: {
-        notifyLowStock: true,
-        notifyReservation: true
-      }
-    },
-    {
-      id: 'user-manager',
-      name: 'Min Park',
-      email: 'manager@ksurplus.com',
-      password: hashPassword('manager!123'),
-      role: 'manager',
-      type: 'admin',
-      phone: '+82 10-5555-8888',
-      timezone: 'Asia/Seoul',
-      avatar: '',
-      settings: {
-        notifyLowStock: true,
-        notifyReservation: true
-      }
-    },
-    {
-      id: 'user-regular',
-      name: 'Dana Im',
-      email: 'staff@ksurplus.com',
-      password: hashPassword('staff!123'),
-      role: 'regularUser',
-      type: 'admin',
-      phone: '+82 10-7777-1111',
-      timezone: 'Asia/Seoul',
-      avatar: '',
-      settings: {
-        notifyLowStock: false,
-        notifyReservation: true
-      }
-    },
-    {
-      id: 'customer-demo',
-      name: 'Customer Demo',
-      email: 'customer@seoul.com',
-      password: hashPassword('guest123'),
-      role: 'regularUser',
-      type: 'customer',
-      phone: '+1 (555) 111-2222',
-      timezone: 'America/Los_Angeles',
-      avatar: '',
-      settings: {
-        notifyLowStock: false,
-        notifyReservation: true
-      }
-    }
-  ];
+  const DEFAULT_USERS = [];
 
   function hashPassword(value){
     try {
@@ -185,18 +109,18 @@
     try {
       const raw = localStorage.getItem(USERS_KEY);
       if (!raw) {
-        localStorage.setItem(USERS_KEY, JSON.stringify(DEFAULT_USERS));
-        return DEFAULT_USERS.slice();
+        localStorage.setItem(USERS_KEY, JSON.stringify([]));
+        return [];
       }
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length) {
+      if (Array.isArray(parsed)) {
         return parsed;
       }
-      localStorage.setItem(USERS_KEY, JSON.stringify(DEFAULT_USERS));
-      return DEFAULT_USERS.slice();
+      localStorage.setItem(USERS_KEY, JSON.stringify([]));
+      return [];
     } catch(e) {
-      localStorage.setItem(USERS_KEY, JSON.stringify(DEFAULT_USERS));
-      return DEFAULT_USERS.slice();
+      localStorage.setItem(USERS_KEY, JSON.stringify([]));
+      return [];
     }
   }
 
