@@ -632,14 +632,29 @@
         updateUnsavedState();
       }
 
-      // Safely load reservations from localStorage to avoid TypeErrors
+      // Load reservations from database API
       var reservations = [];
-      try {
-        var savedReservations = JSON.parse(localStorage.getItem('reservations') || '[]');
-        reservations = Array.isArray(savedReservations) ? savedReservations : [];
-      } catch (error) {
-        console.warn('Invalid reservations data detected, resetting cache:', error);
-        reservations = [];
+      
+      // Fetch reservations from server
+      function loadReservationsFromServer() {
+        return fetch(API_BASE_URL + '/api/reservations')
+          .then(function(response) {
+            if (!response.ok) {
+              throw new Error('Failed to fetch reservations');
+            }
+            return response.json();
+          })
+          .then(function(data) {
+            reservations = Array.isArray(data) ? data : [];
+            renderReservations();
+            return reservations;
+          })
+          .catch(function(error) {
+            console.error('Error loading reservations:', error);
+            reservations = [];
+            renderReservations();
+            return [];
+          });
       }
 
       // Fetch latest products from the API so logging out/in keeps data in sync
@@ -1335,6 +1350,12 @@
 
         if (reservations.length === 0){
           tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#6b7280;">No reservations found</td></tr>';
+          // Update stats to 0
+          document.getElementById('total-reservations').textContent = '0';
+          document.getElementById('pending-reservations').textContent = '0';
+          document.getElementById('confirmed-reservations').textContent = '0';
+          document.getElementById('declined-reservations').textContent = '0';
+          document.getElementById('cancelled-reservations').textContent = '0';
           return;
         }
 
@@ -1343,19 +1364,42 @@
           var row = document.createElement('tr');
           var statusClass = reservation.status.toLowerCase().replace(' ', '-');
           
+          // Format customer name
+          var customerName = (reservation.first_name || '') + ' ' + (reservation.last_name || '');
+          customerName = customerName.trim() || reservation.customer_email || 'Unknown Customer';
+          
+          // Format created by info
+          var createdByInfo = '';
+          if (reservation.created_by_name) {
+            createdByInfo = '<div style="font-size: 0.85rem; color: #6b7280;">Created by: ' + reservation.created_by_name + '</div>';
+          } else if (reservation.created_by_username) {
+            createdByInfo = '<div style="font-size: 0.85rem; color: #6b7280;">Created by: ' + reservation.created_by_username + '</div>';
+          }
+          
+          // Format date
+          var reservedDate = reservation.reserved_at ? new Date(reservation.reserved_at) : new Date();
+          var dateStr = reservedDate.toLocaleDateString();
+          var timeStr = reservedDate.toLocaleTimeString();
+          
+          // Product image
+          var productImage = reservation.image_url || DEFAULT_PRODUCT_IMAGE;
+          
           row.innerHTML = `
             <td>
-              <img src="${reservation.productImage}" alt="${reservation.productName}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px;">
+              <img src="${productImage}" alt="${reservation.product_name || 'Product'}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px;">
             </td>
             <td>
-              <div style="font-weight: 600; margin-bottom: 4px;">${reservation.productName}</div>
-              <div style="font-size: 0.85rem; color: #6b7280;">ID: ${reservation.productId}</div>
+              <div style="font-weight: 600; margin-bottom: 4px;">${reservation.product_name || 'Unknown Product'}</div>
+              <div style="font-size: 0.85rem; color: #6b7280;">ID: ${reservation.product_id}</div>
             </td>
-            <td>Customer ${reservation.id.slice(-4)}</td>
-            <td style="font-weight: 600; color: #dc2626;">$${reservation.price}</td>
             <td>
-              <div>${reservation.date}</div>
-              <div style="font-size: 0.85rem; color: #6b7280;">${reservation.time}</div>
+              <div style="font-weight: 600;">${customerName}</div>
+              ${createdByInfo}
+            </td>
+            <td style="font-weight: 600; color: #dc2626;">$${parseFloat(reservation.reserved_price || 0).toFixed(2)}</td>
+            <td>
+              <div>${dateStr}</div>
+              <div style="font-size: 0.85rem; color: #6b7280;">${timeStr}</div>
             </td>
             <td><span class="badge ${statusClass}">${reservation.status}</span></td>
             <td>
@@ -1388,49 +1432,112 @@
 
       // Confirm reservation
       window.confirmReservation = function(reservationId){
-        var reservation = reservations.find(r => r.id === reservationId);
-        if (reservation) {
-          reservation.status = 'Confirmed';
-          
-          // Generate receipt
-          if (!reservation.receiptGenerated) {
-            reservation.receiptGenerated = true;
-            reservation.receiptNumber = 'RCP-' + Date.now().toString().slice(-6);
-            reservation.confirmedDate = new Date().toISOString();
-            reservation.pickupExpiration = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(); // 3 days to pickup
-          }
-          
-          localStorage.setItem('reservations', JSON.stringify(reservations));
-          renderReservations();
-          renderCharts();
-          
-          // Show success message
-          alert(`Reservation confirmed! Receipt #${reservation.receiptNumber} generated. Customer can now pick up the item.`);
+        var reservation = reservations.find(r => r.id == reservationId);
+        if (!reservation) {
+          alert('Reservation not found');
+          return;
         }
+        
+        fetch(API_BASE_URL + '/api/reservations/' + reservationId + '/status', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ status: 'Confirmed' })
+        })
+        .then(function(response) {
+          if (!response.ok) {
+            throw new Error('Failed to update reservation');
+          }
+          return response.json();
+        })
+        .then(function() {
+          // Reload reservations from server
+          loadReservationsFromServer().then(function() {
+            renderCharts();
+            alert('Reservation confirmed successfully!');
+          });
+        })
+        .catch(function(error) {
+          console.error('Error confirming reservation:', error);
+          alert('Failed to confirm reservation: ' + error.message);
+        });
       };
 
       // Decline reservation
       window.declineReservation = function(reservationId){
-        var reservation = reservations.find(r => r.id === reservationId);
-        if (reservation) {
-          reservation.status = 'Declined';
-          localStorage.setItem('reservations', JSON.stringify(reservations));
-          renderReservations();
-          renderCharts();
+        var reservation = reservations.find(r => r.id == reservationId);
+        if (!reservation) {
+          alert('Reservation not found');
+          return;
         }
+        
+        if (!confirm('Are you sure you want to decline this reservation?')) {
+          return;
+        }
+        
+        fetch(API_BASE_URL + '/api/reservations/' + reservationId + '/status', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ status: 'Declined' })
+        })
+        .then(function(response) {
+          if (!response.ok) {
+            throw new Error('Failed to update reservation');
+          }
+          return response.json();
+        })
+        .then(function() {
+          // Reload reservations from server
+          loadReservationsFromServer().then(function() {
+            renderCharts();
+            alert('Reservation declined successfully!');
+          });
+        })
+        .catch(function(error) {
+          console.error('Error declining reservation:', error);
+          alert('Failed to decline reservation: ' + error.message);
+        });
       };
 
       // Cancel reservation
       window.cancelReservation = function(reservationId){
-        var reservation = reservations.find(r => r.id === reservationId);
-        if (reservation) {
-          if (confirm('Are you sure you want to cancel this reservation?')) {
-            reservation.status = 'Cancelled';
-            localStorage.setItem('reservations', JSON.stringify(reservations));
-            renderReservations();
-            renderCharts();
-          }
+        var reservation = reservations.find(r => r.id == reservationId);
+        if (!reservation) {
+          alert('Reservation not found');
+          return;
         }
+        
+        if (!confirm('Are you sure you want to cancel this reservation?')) {
+          return;
+        }
+        
+        fetch(API_BASE_URL + '/api/reservations/' + reservationId + '/status', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ status: 'Cancelled' })
+        })
+        .then(function(response) {
+          if (!response.ok) {
+            throw new Error('Failed to update reservation');
+          }
+          return response.json();
+        })
+        .then(function() {
+          // Reload reservations from server
+          loadReservationsFromServer().then(function() {
+            renderCharts();
+            alert('Reservation cancelled successfully!');
+          });
+        })
+        .catch(function(error) {
+          console.error('Error cancelling reservation:', error);
+          alert('Failed to cancel reservation: ' + error.message);
+        });
       };
 
       // Get current timeframe for sales
@@ -2142,7 +2249,7 @@
       // Initialize
       bindQuantitySteppers();
       renderInventory();
-      renderReservations();
+      loadReservationsFromServer(); // Load reservations from database
       renderCharts();
       renderCustomerTable();
       renderProductHistory();

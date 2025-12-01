@@ -443,10 +443,15 @@ app.get('/api/reservations', async (req, res) => {
         r.*,
         p.name as product_name,
         p.image_url,
-        c.first_name, c.last_name, c.email as customer_email
+        c.first_name, c.last_name, c.email as customer_email,
+        u.id as created_by_user_id,
+        u.username as created_by_username,
+        up.full_name as created_by_name
       FROM reservations r
       JOIN products p ON r.product_id = p.id
       JOIN customers c ON r.customer_id = c.id
+      LEFT JOIN users u ON r.created_by = u.id
+      LEFT JOIN user_profiles up ON u.id = up.user_id
       ORDER BY r.reserved_at DESC
     `);
 
@@ -499,15 +504,15 @@ app.post('/api/products/:id/decrease-stock', async (req, res) => {
 // Create reservation
 app.post('/api/reservations', async (req, res) => {
   try {
-    const { customer_id, product_id, reserved_price, notes } = req.body;
+    const { customer_id, product_id, reserved_price, notes, created_by } = req.body;
 
     // Generate reservation code
     const reservation_code = 'RES-' + Date.now().toString().slice(-8);
 
     const result = await query(`
-      INSERT INTO reservations (reservation_code, customer_id, product_id, reserved_price, notes, status)
-      VALUES (?, ?, ?, ?, ?, 'Pending')
-    `, [reservation_code, customer_id, product_id, reserved_price, notes]);
+      INSERT INTO reservations (reservation_code, customer_id, product_id, reserved_price, notes, status, created_by)
+      VALUES (?, ?, ?, ?, ?, 'Pending', ?)
+    `, [reservation_code, customer_id, product_id, reserved_price, notes, created_by || null]);
 
     // Update inventory
     await query(`
