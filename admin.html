@@ -26,7 +26,9 @@
           </li>
           <li><a href="#reservations">Reservations</a></li>
           <li><a href="#sales">Sales</a></li>
+          <li><a href="#sales-entry">Sales Entry</a></li>
           <li><a href="#customers">Customers</a></li>
+          <li><a href="#product-history">Product History</a></li>
           <li><a href="#account-management">Account Management</a></li>
           <li><a href="#admin-profile">Profile</a></li>
           <li><a href="#" id="sidebar-logout-btn" data-action="logout">Logout</a></li>
@@ -43,6 +45,26 @@
         <p class="role-chip"><span id="current-user-role">Super Admin</span></p>
       </div>
       <div class="header-actions">
+        <!-- Notification Bell -->
+        <div class="notification-container">
+          <button id="notification-bell" class="notification-bell" aria-label="Notifications">
+            🔔
+            <span id="notification-badge" class="notification-badge" style="display: none;">0</span>
+          </button>
+          <div id="notification-dropdown" class="notification-dropdown" style="display: none;">
+            <div class="notification-header">
+              <h3>Notifications</h3>
+              <button id="close-notifications" class="close-btn">×</button>
+            </div>
+            <div class="notification-tabs">
+              <button class="notification-tab active" data-tab="low-stock">Low Stock</button>
+              <button class="notification-tab" data-tab="sold">Sold Items</button>
+            </div>
+            <div id="notification-content" class="notification-content">
+              <!-- Content will be populated by JavaScript -->
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -90,28 +112,22 @@
             </div>
             <div class="form-group">
               <label for="product-brand">Brand:</label>
-              <select id="product-brand" required>
-                <option value="Samsung">Samsung</option>
-                <option value="LG">LG</option>
-                <option value="Hyundai">Hyundai</option>
-                <option value="Kia">Kia</option>
-                <option value="Other">Other</option>
-              </select>
+              <input type="text" id="product-brand" placeholder="Enter brand name" required>
             </div>
             <div class="form-group">
               <label for="product-category">Category:</label>
-              <select id="product-category" required>
-                <option value="Electronics">Electronics</option>
-                <option value="Clothing">Clothing</option>
-                <option value="Beauty">Beauty</option>
-                <option value="Home">Home</option>
-                <option value="Sports">Sports</option>
-                <option value="Accessories">Accessories</option>
-              </select>
+              <input type="text" id="product-category" placeholder="Enter category name" required>
             </div>
             <div class="form-group">
               <label for="product-size">Size:</label>
-              <input type="text" id="product-size" required>
+              <select id="product-size" required>
+                <option value="">Select size</option>
+                <option value="Extra Small">Extra Small</option>
+                <option value="Small">Small</option>
+                <option value="Medium">Medium</option>
+                <option value="Large">Large</option>
+                <option value="Extra Large">Extra Large</option>
+              </select>
             </div>
             <div class="form-group">
               <label for="product-condition">Condition:</label>
@@ -123,11 +139,11 @@
               </select>
             </div>
             <div class="form-group">
-              <label for="product-price">Price ($):</label>
+              <label for="product-price">Price (₱):</label>
               <input type="number" id="product-price" step="0.01" required>
             </div>
             <div class="form-group">
-              <label for="product-original-price">Original Price ($):</label>
+              <label for="product-original-price">Original Price (₱):</label>
               <input type="number" id="product-original-price" step="0.01" required>
             </div>
             <div class="form-group">
@@ -146,9 +162,135 @@
           </form>
         </div>
       </div>
+      
+      <!-- Edit Product Modal -->
+      <div id="edit-product-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2>Edit Product</h2>
+            <span class="close" id="close-edit-modal">&times;</span>
+          </div>
+          <form id="edit-product-form" class="modal-body">
+            <input type="hidden" id="edit-product-id">
+            <div class="form-group">
+              <label for="edit-product-name">Product Name:</label>
+              <input type="text" id="edit-product-name" required>
+            </div>
+            <div class="form-group">
+              <label for="edit-product-brand">Brand:</label>
+              <input type="text" id="edit-product-brand" placeholder="Enter brand name" required>
+            </div>
+            <div class="form-group">
+              <label for="edit-product-category">Category:</label>
+              <input type="text" id="edit-product-category" placeholder="Enter category name" required>
+            </div>
+            <div class="form-group">
+              <label for="edit-product-size">Size:</label>
+              <select id="edit-product-size" required>
+                <option value="">Select size</option>
+                <option value="Extra Small">Extra Small</option>
+                <option value="Small">Small</option>
+                <option value="Medium">Medium</option>
+                <option value="Large">Large</option>
+                <option value="Extra Large">Extra Large</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="edit-product-condition">Condition:</label>
+              <select id="edit-product-condition" required>
+                <option value="New">New</option>
+                <option value="Like New">Like New</option>
+                <option value="Good">Good</option>
+                <option value="Fair">Fair</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="edit-product-price">Price (₱):</label>
+              <input type="number" id="edit-product-price" step="0.01" required>
+            </div>
+            <div class="form-group">
+              <label for="edit-product-original-price">Original Price (₱):</label>
+              <input type="number" id="edit-product-original-price" step="0.01">
+            </div>
+            <div class="form-group">
+              <label for="edit-product-image">Product Image:</label>
+              <input type="file" id="edit-product-image" accept="image/*">
+              <div id="edit-image-preview" class="image-preview"></div>
+              <p style="font-size: 0.85rem; color: #6b7280; margin-top: 4px;">Upload a JPG, PNG, or other image file. The image will be stored in the database.</p>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn">Update Product</button>
+              <button type="button" class="btn btn-secondary" id="cancel-edit">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      
+      <!-- Edit Product Modal -->
+      <div id="edit-product-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2>Edit Product</h2>
+            <span class="close" id="close-edit-modal">&times;</span>
+          </div>
+          <form id="edit-product-form" class="modal-body">
+            <input type="hidden" id="edit-product-id">
+            <div class="form-group">
+              <label for="edit-product-name">Product Name:</label>
+              <input type="text" id="edit-product-name" required>
+            </div>
+            <div class="form-group">
+              <label for="edit-product-brand">Brand:</label>
+              <input type="text" id="edit-product-brand" placeholder="Enter brand name" required>
+            </div>
+            <div class="form-group">
+              <label for="edit-product-category">Category:</label>
+              <input type="text" id="edit-product-category" placeholder="Enter category name" required>
+            </div>
+            <div class="form-group">
+              <label for="edit-product-size">Size:</label>
+              <select id="edit-product-size" required>
+                <option value="">Select size</option>
+                <option value="Extra Small">Extra Small</option>
+                <option value="Small">Small</option>
+                <option value="Medium">Medium</option>
+                <option value="Large">Large</option>
+                <option value="Extra Large">Extra Large</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="edit-product-condition">Condition:</label>
+              <select id="edit-product-condition" required>
+                <option value="New">New</option>
+                <option value="Like New">Like New</option>
+                <option value="Good">Good</option>
+                <option value="Fair">Fair</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="edit-product-price">Price (₱):</label>
+              <input type="number" id="edit-product-price" step="0.01" required>
+            </div>
+            <div class="form-group">
+              <label for="edit-product-original-price">Original Price (₱):</label>
+              <input type="number" id="edit-product-original-price" step="0.01">
+            </div>
+            <div class="form-group">
+              <label for="edit-product-image">Product Image:</label>
+              <input type="file" id="edit-product-image" accept="image/*">
+              <div id="edit-image-preview" class="image-preview"></div>
+              <p style="font-size: 0.85rem; color: #6b7280; margin-top: 4px;">Upload a JPG, PNG, or other image file. The image will be stored in the database.</p>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn">Update Product</button>
+              <button type="button" class="btn btn-secondary" id="cancel-edit">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
       <div class="cards">
         <div class="card">Total Products: <span id="total-products-count">0</span></div>
-        <div class="card">Inventory Value: <span id="inventory-value">$0</span></div>
+        <div class="card">Inventory Value: <span id="inventory-value">₱0</span></div>
         <div class="card low-stock-card">
           <span>Low Stock Items: <span id="low-stock-items-count" class="low-stock-badge">0</span></span>
         </div>
@@ -159,7 +301,7 @@
       <div id="low-stock-section" class="low-stock-section" style="display: none;">
         <div class="section-header-with-action">
           <h2>⚠️ Low Stock Items Requiring Attention</h2>
-          <button class="btn btn-secondary" onclick="document.getElementById('low-stock-section').style.display='none'">Dismiss</button>
+          <button id="dismiss-low-stock-btn" class="btn btn-secondary">Dismiss</button>
         </div>
         <div class="low-stock-items-grid" id="low-stock-items-grid">
           <!-- Low stock items will be displayed here -->
@@ -167,54 +309,36 @@
       </div>
 
       <h2>Product List</h2>
-      <table id="inventory-table">
+      
+      <!-- Search and Filter Controls -->
+      <div class="product-filters" style="margin-bottom: 20px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 250px;">
+          <input type="text" id="product-search" placeholder="🔍 Search products by name or brand..." 
+                 style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px;">
+        </div>
+        <div style="min-width: 200px;">
+          <select id="product-category-filter" 
+                  style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; background: white;">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+      </div>
+      <table id="inventory-table" style="table-layout: fixed; width: 100%;">
         <thead>
           <tr>
-            <th>Product Image</th>
-            <th>Product Name</th>
-            <th>Quantity</th>
-            <th>Stock Status</th>
-            <th>Retail Price</th>
-            <th>Wholesale Price</th>
-            <th>Actions</th>
+            <th style="width: 100px;">Product Image</th>
+            <th style="width: 200px;">Product Name</th>
+            <th style="width: 150px;">Quantity</th>
+            <th style="width: 120px;">Stock Status</th>
+            <th style="width: 120px;">Retail Price</th>
+            <th style="width: 120px;">Wholesale Price</th>
+            <th style="width: 150px;">Actions</th>
           </tr>
         </thead>
         <tbody id="inventory-table-body">
           <!-- Products will be loaded here -->
         </tbody>
       </table>
-
-      <!-- Product History Section -->
-      <div id="product-history-section" style="margin-top: 40px;">
-        <div class="section-header-with-action">
-          <h2>📊 Product History</h2>
-        </div>
-        <div style="margin-bottom: 16px;">
-          <label for="history-category-filter" style="margin-right: 8px;">Filter by Category:</label>
-          <select id="history-category-filter" style="padding: 8px; border-radius: 6px; border: 1px solid #d1d5db;">
-            <option value="">All Categories</option>
-          </select>
-        </div>
-        <div style="background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-          <table id="product-history-table" style="width: 100%; border-collapse: collapse;">
-            <thead style="background: #f9fafb; border-bottom: 2px solid #e5e7eb;">
-              <tr>
-                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Date/Time</th>
-                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Product</th>
-                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Reason</th>
-                <th style="padding: 12px; text-align: center; font-weight: 600; color: #374151;">Quantity Change</th>
-                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Reference</th>
-                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">User</th>
-              </tr>
-            </thead>
-            <tbody id="product-history-table-body">
-              <tr>
-                <td colspan="6" style="padding: 20px; text-align: center; color: #6b7280;">Loading history...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
     <!-- Logout Confirmation Modal -->
@@ -282,7 +406,7 @@
         <select id="sales-year" class="select year" data-select="year" hidden></select>
       </div>
       <div class="cards">
-        <div class="card">Total Revenue: <span>$450,000</span></div>
+        <div class="card">Total Revenue: <span>₱450,000</span></div>
         <div class="card">Total Sales: <span>1,200</span></div>
       </div>
 
@@ -305,6 +429,137 @@
           <canvas id="reservationStatusChart" width="400" height="200"></canvas>
         </div>
       </div>
+
+      <h2 style="margin-top: 40px;">Sold Items</h2>
+      <div style="background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-top: 20px;">
+        <div style="padding: 16px; border-bottom: 1px solid #e5e7eb; background: #f9fafb;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <p style="margin: 0; color: #6b7280; font-size: 14px;">
+              Showing confirmed sales for <span id="sold-items-timeframe-label">this period</span>
+            </p>
+            <span id="sold-items-count" style="font-weight: 600; color: #111827;">0 items</span>
+          </div>
+        </div>
+        <div style="overflow-x: auto;">
+          <table id="sold-items-table" style="width: 100%; border-collapse: collapse;">
+            <thead style="background: #f9fafb; border-bottom: 2px solid #e5e7eb;">
+              <tr>
+                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Product</th>
+                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Customer</th>
+                <th style="padding: 12px; text-align: right; font-weight: 600; color: #374151;">Price</th>
+                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Date/Time</th>
+                <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Reservation Code</th>
+              </tr>
+            </thead>
+            <tbody id="sold-items-table-body">
+              <tr>
+                <td colspan="5" style="padding: 40px; text-align: center; color: #6b7280;">Loading sold items...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Manual Sales Entry -->
+    <section id="sales-entry" class="section">
+      <h1>Record Sales</h1>
+      <div class="manual-sales-grid">
+        <div class="manual-sales-card">
+          <h2>Select Product</h2>
+          <!-- Product gallery for selecting item -->
+          <div id="sales-entry-product-grid" class="product-grid"></div>
+        </div>
+        <div class="manual-sales-card">
+          <h2>Recent Sales</h2>
+          <div class="manual-sales-table-wrapper">
+            <table class="manual-sales-table">
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Items</th>
+                  <th>Total</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="manual-sales-table-body">
+                <tr>
+                  <td colspan="5" style="text-align:center; color:#6b7280; padding:20px;">No sales recorded yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Manual Sale Modal -->
+    <div id="manual-sale-modal" class="modal" style="display: none;">
+      <div class="modal-content" style="max-width: 420px;">
+        <div class="modal-header">
+          <h2>Record Sale</h2>
+          <span class="close" id="close-manual-sale-modal">&times;</span>
+        </div>
+        <form id="manual-sale-form" class="modal-body">
+          <input type="hidden" id="manual-sale-product-id">
+          <div class="form-group">
+            <label>Product</label>
+            <div id="manual-sale-product-label" class="text-muted"></div>
+          </div>
+          <div class="form-group">
+            <label for="manual-sale-quantity">Quantity</label>
+            <input type="number" id="manual-sale-quantity" min="1" value="1" required>
+            <small id="manual-sale-stock-info" class="text-muted">Stock: —</small>
+          </div>
+          <div class="form-group">
+            <label for="manual-sale-price">Unit Price (₱)</label>
+            <input type="number" id="manual-sale-price" min="0" step="0.01" required>
+          </div>
+          <div class="form-group">
+            <label>Total (₱)</label>
+            <div id="manual-sale-total" style="font-weight: 600;">₱0.00</div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn">Confirm Sale</button>
+            <button type="button" class="btn btn-secondary" id="cancel-manual-sale">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Product History -->
+    <section id="product-history" class="section">
+      <h1>Product History</h1>
+      
+      <div class="section-header-with-action" style="margin-bottom: 20px;">
+        <div style="margin-bottom: 16px;">
+          <label for="history-category-filter" style="margin-right: 8px; font-weight: 500;">Filter by Category:</label>
+          <select id="history-category-filter" style="padding: 8px; border-radius: 6px; border: 1px solid #d1d5db; min-width: 200px;">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+      </div>
+      
+      <div style="background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <table id="product-history-table" style="width: 100%; border-collapse: collapse;">
+          <thead style="background: #f9fafb; border-bottom: 2px solid #e5e7eb;">
+            <tr>
+              <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Date/Time</th>
+              <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Product</th>
+              <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Reason</th>
+              <th style="padding: 12px; text-align: center; font-weight: 600; color: #374151;">Quantity Change</th>
+              <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Reference</th>
+              <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">User</th>
+            </tr>
+          </thead>
+          <tbody id="product-history-table-body">
+            <tr>
+              <td colspan="6" style="padding: 20px; text-align: center; color: #6b7280;">Loading history...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- Customers -->
@@ -314,7 +569,7 @@
       <!-- Customer Overview Stats -->
       <div class="cards">
         <div class="card">Total Customers: <span>350</span></div>
-        <div class="card">Average Order Value: <span>$85</span></div>
+        <div class="card">Average Order Value: <span>₱85</span></div>
         <div class="card">Satisfaction Rate: <span>90%</span></div>
         <div class="card">New Customers: <span>25</span></div>
       </div>
@@ -635,6 +890,7 @@
         });
         pendingStockChanges = {};
         updateUnsavedState();
+        renderSalesEntryGrid();
       }
 
       // Load reservations from database API
@@ -696,24 +952,55 @@
             localStorage.setItem('products', JSON.stringify(products));
             pendingStockChanges = {};
             updateUnsavedState();
+            populateCategoryFilter();
             renderInventory();
             updateLowStockAlerts();
+            renderSalesEntryGrid();
           })
           .catch(function(error) {
             console.error('Failed to load products from server. Using cached data.', error);
+            populateManualSaleProducts();
           });
+      }
+      
+      // Populate category filter dropdown
+      function populateCategoryFilter() {
+        var categoryFilter = document.getElementById('product-category-filter');
+        if (!categoryFilter) return;
+        
+        var categories = new Set();
+        products.forEach(function(product) {
+          if (product.category) {
+            categories.add(product.category);
+          }
+        });
+        
+        var currentValue = categoryFilter.value;
+        categoryFilter.innerHTML = '<option value="">All Categories</option>';
+        Array.from(categories).sort().forEach(function(category) {
+          var option = document.createElement('option');
+          option.value = category;
+          option.textContent = category;
+          categoryFilter.appendChild(option);
+        });
+        
+        if (currentValue) {
+          categoryFilter.value = currentValue;
+        }
       }
 
       function enforceSectionAccess(){
         var inventorySection = document.getElementById('inventory');
         var inventoryRestricted = document.getElementById('inventory-restricted');
         var salesSection = document.getElementById('sales');
+        var salesEntrySection = document.getElementById('sales-entry');
         var customersSection = document.getElementById('customers');
         var accountSection = document.getElementById('account-management');
         var reservationsSection = document.getElementById('reservations');
         var profileNav = document.querySelector('a[href="#admin-profile"]');
         var accountNav = document.querySelector('a[href="#account-management"]');
         var salesNav = document.querySelector('a[href="#sales"]');
+        var salesEntryNav = document.querySelector('a[href="#sales-entry"]');
         var customersNav = document.querySelector('a[href="#customers"]');
         var addProductBtn = document.getElementById('add-product-btn');
 
@@ -733,6 +1020,10 @@
         if (salesSection) {
           salesSection.style.display = canViewSales ? '' : 'none';
           if (salesNav) salesNav.parentElement.style.display = canViewSales ? '' : 'none';
+        }
+        if (salesEntrySection) {
+          salesEntrySection.style.display = canViewSales ? '' : 'none';
+          if (salesEntryNav) salesEntryNav.parentElement.style.display = canViewSales ? '' : 'none';
         }
 
         if (customersSection) {
@@ -799,6 +1090,20 @@
         });
       }
 
+      // Check if low stock section was dismissed
+      function isLowStockSectionDismissed() {
+        return localStorage.getItem('lowStockSectionDismissed') === 'true';
+      }
+      
+      // Dismiss low stock section permanently
+      function dismissLowStockSection() {
+        localStorage.setItem('lowStockSectionDismissed', 'true');
+        var lowStockSection = document.getElementById('low-stock-section');
+        if (lowStockSection) {
+          lowStockSection.style.display = 'none';
+        }
+      }
+      
       // Update low stock alerts
       function updateLowStockAlerts() {
         var lowStockItems = getLowStockItems();
@@ -839,11 +1144,15 @@
         // Render low stock items section
         renderLowStockItems(lowStockItems);
         
-        // Show low stock section if there are items
+        // Show low stock section if there are items and not dismissed
         var lowStockSection = document.getElementById('low-stock-section');
         if (lowStockSection) {
-          lowStockSection.style.display = lowStockCount > 0 ? 'block' : 'none';
+          var shouldShow = lowStockCount > 0 && !isLowStockSectionDismissed();
+          lowStockSection.style.display = shouldShow ? 'block' : 'none';
         }
+        
+        // Update notification badge
+        updateNotificationBadge();
 
         if (inventoryUtils && inventoryUtils.evaluateAlerts) {
           var snapshotForAlerts = getProductsSnapshot();
@@ -965,18 +1274,40 @@
         updateLowStockAlerts();
       }
 
+      // Filter products based on search and category
+      var filteredProducts = [];
+      var currentSearchTerm = '';
+      var currentCategoryFilter = '';
+      
+      function getFilteredProducts() {
+        var searchTerm = (currentSearchTerm || '').toLowerCase().trim();
+        var categoryFilter = currentCategoryFilter || '';
+        
+        return products.filter(function(product) {
+          var matchesSearch = !searchTerm || 
+            product.name.toLowerCase().includes(searchTerm) ||
+            (product.brand && product.brand.toLowerCase().includes(searchTerm));
+          
+          var matchesCategory = !categoryFilter || product.category === categoryFilter;
+          
+          return matchesSearch && matchesCategory;
+        });
+      }
+      
       // Render inventory table
       function renderInventory(){
         var tbody = document.getElementById('inventory-table-body');
         if (!tbody) return;
 
-        if (products.length === 0){
+        filteredProducts = getFilteredProducts();
+        
+        if (filteredProducts.length === 0){
           tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#6b7280;">No products found</td></tr>';
           return;
         }
 
         tbody.innerHTML = '';
-        products.forEach(function(product){
+        filteredProducts.forEach(function(product){
           // Track original stock if not already tracked
           if (!originalProductStock.hasOwnProperty(product.id)) {
             originalProductStock[product.id] = product.stock;
@@ -1001,27 +1332,28 @@
           var saveBtnDisabledAttr = hasPendingChange ? '' : 'disabled';
           
           row.innerHTML = `
-            <td>
+            <td style="width: 100px; padding: 12px; vertical-align: middle; text-align: center;">
               <img src="${productImage}" alt="${product.name}" style="width: 70px; height: 70px; object-fit: cover; border-radius: 6px;" onerror="this.onerror=null;this.src='${DEFAULT_PRODUCT_IMAGE}';">
             </td>
-            <td>
-              <div style="font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;">
-                ${product.name} ${lowStockIndicator}
+            <td style="width: 200px; min-width: 200px; max-width: 200px; padding: 12px; vertical-align: middle; text-align: center; word-wrap: break-word;">
+              <div style="font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; min-height: 24px;">
+                <span style="text-align: center;">${product.name}</span> ${lowStockIndicator}
               </div>
-              <div style="font-size: 0.85rem; color: #6b7280;">${product.brand} - ${product.category}</div>
+              <div style="font-size: 0.85rem; color: #6b7280; text-align: center; min-height: 18px;">${product.brand} - ${product.category}</div>
             </td>
-            <td>
-              <div class="stepper">
+            <td style="width: 150px; padding: 12px; vertical-align: middle; text-align: center;">
+              <div class="stepper" style="display: flex; align-items: center; justify-content: center; gap: 4px;">
                 <button type="button" class="stepper-btn" data-step="-1" data-product-id="${product.id}" ${stepperDisabled} aria-label="Decrease ${product.name} quantity">-</button>
-                <input class="qty-input" type="number" value="${currentStock}" min="0" id="qty-${product.id}" data-product-id="${product.id}" ${readOnlyAttr}>
+                <input class="qty-input" type="number" value="${currentStock}" min="0" id="qty-${product.id}" data-product-id="${product.id}" ${readOnlyAttr} style="width: 60px; text-align: center;">
                 <button type="button" class="stepper-btn" data-step="1" data-product-id="${product.id}" ${stepperDisabled} aria-label="Increase ${product.name} quantity">+</button>
               </div>
             </td>
-            <td><span class="badge ${stockMeta.className}" data-stock-status>${stockMeta.label}</span></td>
-            <td style="font-weight: 600; color: #dc2626;">$${product.price}</td>
-            <td style="font-weight: 600; color: #059669;">$${wholesalePrice}</td>
-            <td>
-              <button class="btn-small btn-success${saveBtnDirtyClass}" data-save-product="${product.id}" onclick="saveProductChanges('${product.id}')" ${stepperDisabled} ${saveBtnDisabledAttr} style="margin-top: 4px;">💾 Save</button>
+            <td style="width: 120px; padding: 12px; vertical-align: middle; text-align: center;"><span class="badge ${stockMeta.className}" data-stock-status>${stockMeta.label}</span></td>
+            <td style="width: 120px; padding: 12px; vertical-align: middle; text-align: center; font-weight: 600; color: #dc2626;">₱${product.price}</td>
+            <td style="width: 120px; padding: 12px; vertical-align: middle; text-align: center; font-weight: 600; color: #059669;">₱${wholesalePrice}</td>
+            <td style="width: 150px; padding: 12px; vertical-align: middle; text-align: center;">
+              <button class="btn-small btn-success${saveBtnDirtyClass}" data-save-product="${product.id}" onclick="saveProductChanges('${product.id}')" ${stepperDisabled} ${saveBtnDisabledAttr} style="margin-top: 4px; margin-right: 4px;">💾 Save</button>
+              <button class="btn-small btn-secondary" onclick="openEditProductModal('${product.id}')" style="margin-top: 4px;">✏️ Edit</button>
             </td>
           `;
           tbody.appendChild(row);
@@ -1036,7 +1368,7 @@
 
       // Update inventory statistics
       function updateInventoryStats() {
-        var totalProducts = products.length;
+        var totalProducts = filteredProducts.length > 0 ? filteredProducts.length : products.length;
         var inventoryValue = products.reduce(function(sum, product) {
           return sum + (product.price * getDisplayStock(product));
         }, 0);
@@ -1048,7 +1380,7 @@
           totalProductsCount.textContent = totalProducts;
         }
         if (inventoryValueSpan) {
-          inventoryValueSpan.textContent = '$' + inventoryValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+          inventoryValueSpan.textContent = '₱' + inventoryValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
         }
       }
 
@@ -1428,7 +1760,7 @@
               <div style="font-weight: 600;">${customerName}</div>
               ${createdByInfo}
             </td>
-            <td style="font-weight: 600; color: #dc2626;">$${parseFloat(reservation.reserved_price || 0).toFixed(2)}</td>
+            <td style="font-weight: 600; color: #dc2626;">₱${parseFloat(reservation.reserved_price || 0).toFixed(2)}</td>
             <td>
               <div>${dateStr}</div>
               <div style="font-size: 0.85rem; color: #6b7280;">${timeStr}</div>
@@ -1591,7 +1923,7 @@
             // Update sales cards
             var revenueCard = document.querySelector('#sales .card:first-child span');
             var salesCard = document.querySelector('#sales .card:last-child span');
-            if (revenueCard) revenueCard.textContent = '$' + parseFloat(data.totalRevenue || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            if (revenueCard) revenueCard.textContent = '₱' + parseFloat(data.totalRevenue || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
             if (salesCard) salesCard.textContent = (data.totalSales || 0).toLocaleString();
             
             return data;
@@ -1650,6 +1982,9 @@
             salesTrend: salesData.salesTrend,
             reservationStatus: salesData.reservationStatus
           };
+          
+          // Render sold items list
+          renderSoldItems(timeframe);
 
         // Top Products Chart
         var topProductsCtx = document.getElementById('topProductsChart');
@@ -1701,7 +2036,7 @@
             data: {
               labels: chartData.salesTrend.labels,
               datasets: [{
-                label: 'Sales ($)',
+                label: 'Sales (₱)',
                 data: chartData.salesTrend.data,
                 borderColor: '#3b82f6',
                 backgroundColor: 'rgba(59, 130, 246, 0.1)',
@@ -1738,6 +2073,130 @@
         }
       });
       }
+      
+      // Render sold items list
+      function renderSoldItems(timeframe) {
+        var tbody = document.getElementById('sold-items-table-body');
+        var countSpan = document.getElementById('sold-items-count');
+        var timeframeLabel = document.getElementById('sold-items-timeframe-label');
+        
+        if (!tbody) return;
+        
+        // Update timeframe label
+        if (timeframeLabel) {
+          var labelMap = {
+            'daily': 'today',
+            'weekly': 'this week',
+            'monthly': 'this month',
+            'yearly': 'this year'
+          };
+          timeframeLabel.textContent = labelMap[timeframe] || 'this period';
+        }
+        
+        // Filter confirmed reservations by timeframe
+        var now = new Date();
+        var filteredReservations = reservations.filter(function(res) {
+          if (res.status !== 'Confirmed') return false;
+          
+          var reservedDate = new Date(res.reserved_at);
+          var dateFilter = true;
+          
+          switch(timeframe) {
+            case 'daily':
+              dateFilter = reservedDate.toDateString() === now.toDateString();
+              break;
+            case 'weekly':
+              var weekAgo = new Date(now);
+              weekAgo.setDate(weekAgo.getDate() - 7);
+              dateFilter = reservedDate >= weekAgo;
+              break;
+            case 'monthly':
+              var monthAgo = new Date(now);
+              monthAgo.setMonth(monthAgo.getMonth() - 1);
+              dateFilter = reservedDate >= monthAgo;
+              break;
+            case 'yearly':
+              var yearAgo = new Date(now);
+              yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+              dateFilter = reservedDate >= yearAgo;
+              break;
+          }
+          
+          return dateFilter;
+        });
+        
+        // Sort by date (newest first)
+        filteredReservations.sort(function(a, b) {
+          return new Date(b.reserved_at) - new Date(a.reserved_at);
+        });
+        
+        // Update count
+        if (countSpan) {
+          countSpan.textContent = filteredReservations.length + ' item' + (filteredReservations.length !== 1 ? 's' : '');
+        }
+        
+        // Render table
+        if (filteredReservations.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="padding: 40px; text-align: center; color: #6b7280;">No sold items for ' + (timeframeLabel ? timeframeLabel.textContent : 'this period') + '</td></tr>';
+          return;
+        }
+        
+        tbody.innerHTML = '';
+        filteredReservations.forEach(function(reservation) {
+          var row = document.createElement('tr');
+          row.style.borderBottom = '1px solid #e5e7eb';
+          
+          // Format customer name
+          var customerName = '';
+          if (reservation.first_name || reservation.last_name) {
+            customerName = (reservation.first_name || '') + ' ' + (reservation.last_name || '');
+            customerName = customerName.trim();
+          }
+          if (!customerName && reservation.customer_email) {
+            customerName = reservation.customer_email;
+          }
+          if (!customerName) {
+            customerName = 'Unknown Customer';
+          }
+          
+          // Format date
+          var reservedDate = reservation.reserved_at ? new Date(reservation.reserved_at) : new Date();
+          var dateStr = reservedDate.toLocaleDateString();
+          var timeStr = reservedDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          
+          // Product image
+          var productImage = reservation.image_url || DEFAULT_PRODUCT_IMAGE;
+          
+          row.innerHTML = `
+            <td style="padding: 12px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <img src="${productImage}" alt="${reservation.product_name || 'Product'}" 
+                     style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px;" 
+                     onerror="this.onerror=null;this.src='${DEFAULT_PRODUCT_IMAGE}';">
+                <div>
+                  <div style="font-weight: 600; color: #111827; margin-bottom: 4px;">${reservation.product_name || 'Unknown Product'}</div>
+                  <div style="font-size: 0.85rem; color: #6b7280;">ID: ${reservation.product_id || 'N/A'}</div>
+                </div>
+              </div>
+            </td>
+            <td style="padding: 12px;">
+              <div style="font-weight: 500; color: #111827;">${customerName}</div>
+              ${reservation.customer_email ? '<div style="font-size: 0.85rem; color: #6b7280;">' + reservation.customer_email + '</div>' : ''}
+            </td>
+            <td style="padding: 12px; text-align: right; font-weight: 600; color: #059669;">
+              ₱${parseFloat(reservation.reserved_price || 0).toFixed(2)}
+            </td>
+            <td style="padding: 12px;">
+              <div style="font-weight: 500; color: #111827;">${dateStr}</div>
+              <div style="font-size: 0.85rem; color: #6b7280;">${timeStr}</div>
+            </td>
+            <td style="padding: 12px;">
+              <div style="font-family: monospace; font-size: 0.9rem; color: #6b7280;">${reservation.reservation_code || 'N/A'}</div>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      }
 
       // Add Product Modal functionality
       var addProductBtn = document.getElementById('add-product-btn');
@@ -1747,6 +2206,447 @@
       var addProductForm = document.getElementById('add-product-form');
       var imageInput = document.getElementById('product-image');
       var imagePreview = document.getElementById('image-preview');
+      var manualSaleModal = document.getElementById('manual-sale-modal');
+      var manualSaleForm = document.getElementById('manual-sale-form');
+      var manualSaleProductIdInput = document.getElementById('manual-sale-product-id');
+      var manualSaleProductLabel = document.getElementById('manual-sale-product-label');
+      var manualSaleQuantityInput = document.getElementById('manual-sale-quantity');
+      var manualSalePriceInput = document.getElementById('manual-sale-price');
+      var manualSaleStockLabel = document.getElementById('manual-sale-stock-info');
+      var manualSaleTotalEl = document.getElementById('manual-sale-total');
+      var manualSaleCloseBtn = document.getElementById('close-manual-sale-modal');
+      var manualSaleCancelBtn = document.getElementById('cancel-manual-sale');
+      var manualSalesTableBody = document.getElementById('manual-sales-table-body');
+      var manualSales = [];
+      var salesEntryGrid = document.getElementById('sales-entry-product-grid');
+      var uploadedImagePath = null; // Used for add product uploads
+      var uploadedEditImagePath = null; // Used for edit product uploads
+      
+      function openManualSaleModal(product) {
+        if (!manualSaleModal) return;
+        var stock = getDisplayStock(product);
+        manualSaleProductIdInput.value = product.id;
+        manualSaleProductLabel.textContent = product.name + (product.brand ? ' • ' + product.brand : '');
+        manualSaleQuantityInput.value = 1;
+        manualSalePriceInput.value = product.price || 0;
+        if (manualSaleStockLabel) {
+          manualSaleStockLabel.textContent = 'Stock: ' + (stock ?? 0);
+        }
+        updateManualSaleTotal();
+        manualSaleModal.style.display = 'flex';
+      }
+
+      function closeManualSaleModal() {
+        if (manualSaleModal) {
+          manualSaleModal.style.display = 'none';
+        }
+        if (manualSaleForm) {
+          manualSaleForm.reset();
+        }
+        if (manualSaleStockLabel) {
+          manualSaleStockLabel.textContent = 'Stock: —';
+        }
+        if (manualSaleTotalEl) {
+          manualSaleTotalEl.textContent = '₱0.00';
+        }
+      }
+
+      function updateManualSaleTotal() {
+        if (!manualSaleQuantityInput || !manualSalePriceInput || !manualSaleTotalEl) return;
+        var qty = parseInt(manualSaleQuantityInput.value || '0', 10);
+        var price = parseFloat(manualSalePriceInput.value || '0');
+        if (isNaN(qty) || isNaN(price)) {
+          manualSaleTotalEl.textContent = '₱0.00';
+          return;
+        }
+        var total = qty * price;
+        manualSaleTotalEl.textContent = '₱' + total.toFixed(2);
+      }
+
+      if (manualSaleQuantityInput) {
+        manualSaleQuantityInput.addEventListener('input', updateManualSaleTotal);
+      }
+      if (manualSalePriceInput) {
+        manualSalePriceInput.addEventListener('input', updateManualSaleTotal);
+      }
+      if (manualSaleCloseBtn) {
+        manualSaleCloseBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          closeManualSaleModal();
+        });
+      }
+      if (manualSaleCancelBtn) {
+        manualSaleCancelBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          closeManualSaleModal();
+        });
+      }
+
+      function renderSalesEntryGrid() {
+        if (!salesEntryGrid) return;
+        salesEntryGrid.innerHTML = '';
+        
+        if (!products || products.length === 0) {
+          salesEntryGrid.innerHTML = '<p class="text-muted">No products available.</p>';
+          return;
+        }
+        
+        products.forEach(function(product) {
+          var card = document.createElement('div');
+          card.className = 'product-card';
+          var image = resolveProductImage(product.image);
+          var stock = getDisplayStock(product);
+          
+          card.innerHTML = `
+            <img src="${image}" alt="${product.name}" onerror="this.onerror=null;this.src='${DEFAULT_PRODUCT_IMAGE}';">
+            <div class="product-card-name">${product.name}</div>
+            <div class="product-card-meta">${product.brand || ''}</div>
+            <div class="product-card-meta">Stock: ${stock}</div>
+          `;
+          
+          card.addEventListener('click', function() {
+            openManualSaleModal(product);
+          });
+          
+          salesEntryGrid.appendChild(card);
+        });
+      }
+      
+      function loadManualSales() {
+        if (!manualSalesTableBody) return Promise.resolve([]);
+        return fetch(API_BASE_URL + '/api/sales/orders')
+          .then(function(response) {
+            if (!response.ok) {
+              throw new Error('Failed to load sales orders');
+            }
+            return response.json();
+          })
+          .then(function(data) {
+            manualSales = Array.isArray(data) ? data : [];
+            renderManualSalesTable();
+            return manualSales;
+          })
+          .catch(function(error) {
+            console.error('Error loading sales orders:', error);
+            manualSalesTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#dc2626; padding: 20px;">Failed to load sales data.</td></tr>';
+            return [];
+          });
+      }
+      
+      function renderManualSalesTable() {
+        if (!manualSalesTableBody) return;
+        if (!manualSales || manualSales.length === 0) {
+          manualSalesTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#6b7280; padding:20px;">No sales recorded yet.</td></tr>';
+          return;
+        }
+        manualSalesTableBody.innerHTML = '';
+        manualSales.forEach(function(order) {
+          var row = document.createElement('tr');
+          var itemsHtml = (order.items || []).map(function(item) {
+            return '<div><strong>' + (item.product_name || 'Product') + '</strong><small>Qty: ' + item.quantity + ' @ ₱' + parseFloat(item.unit_price || 0).toFixed(2) + '</small></div>';
+          }).join('');
+          if (!itemsHtml) {
+            itemsHtml = '<span class="text-muted">No items</span>';
+          }
+          var totalFormatted = '₱' + parseFloat(order.total_amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          var dateFormatted = order.ordered_at ? new Date(order.ordered_at).toLocaleString() : '—';
+          row.innerHTML = `
+            <td>
+              <strong>${order.order_number || ('SO-' + order.id)}</strong>
+              <small>${order.status || 'Paid'}</small>
+            </td>
+            <td>
+              <strong>${order.customer_name || 'Walk-in Customer'}</strong>
+              ${order.customer_email ? '<small>' + order.customer_email + '</small>' : ''}
+            </td>
+            <td>${itemsHtml}</td>
+            <td>${totalFormatted}</td>
+            <td>${dateFormatted}</td>
+          `;
+          manualSalesTableBody.appendChild(row);
+        });
+      }
+      
+      // (Dropdown no longer used for sales entry; selection is via product tiles)
+      
+      // Edit Product Modal functionality
+      var editProductModal = document.getElementById('edit-product-modal');
+      var closeEditModal = document.getElementById('close-edit-modal');
+      var cancelEdit = document.getElementById('cancel-edit');
+      var editProductForm = document.getElementById('edit-product-form');
+      var editImageInput = document.getElementById('edit-product-image');
+      var editImagePreview = document.getElementById('edit-image-preview');
+      
+      // Open edit product modal
+      window.openEditProductModal = function(productId) {
+        var product = getProductById(productId);
+        if (!product) {
+          alert('Product not found');
+          return;
+        }
+        
+        // Extract numeric ID
+        var numericId = productId.toString().startsWith('p') ? productId.toString().substring(1) : productId;
+        
+        // Fill form with product data
+        document.getElementById('edit-product-id').value = numericId;
+        document.getElementById('edit-product-name').value = product.name || '';
+        document.getElementById('edit-product-brand').value = product.brand || '';
+        document.getElementById('edit-product-category').value = product.category || '';
+        document.getElementById('edit-product-size').value = product.size || '';
+        document.getElementById('edit-product-condition').value = product.condition || 'New';
+        document.getElementById('edit-product-price').value = product.price || 0;
+        document.getElementById('edit-product-original-price').value = product.originalPrice || '';
+        // Show current image (if it exists in database)
+        var currentImage = resolveProductImage(product.image);
+        if (currentImage && currentImage !== DEFAULT_PRODUCT_IMAGE) {
+          editImagePreview.innerHTML = '<img src="' + currentImage + '" alt="Current product image" style="max-width: 200px; max-height: 200px; border-radius: 6px; border: 1px solid #d1d5db;"><p style="font-size: 0.85rem; color: #6b7280; margin-top: 8px;">Current image (upload new file to replace)</p>';
+        } else {
+          editImagePreview.innerHTML = '<p style="font-size: 0.85rem; color: #6b7280;">No image - please upload an image file</p>';
+        }
+        
+        // Show modal
+        if (editProductModal) {
+          editProductModal.style.display = 'flex';
+        }
+      };
+      
+      // Close edit modal
+      function closeEditProductModal() {
+        if (editProductModal) {
+          editProductModal.style.display = 'none';
+        }
+        if (editProductForm) {
+          editProductForm.reset();
+        }
+        if (editImagePreview) {
+          editImagePreview.innerHTML = '';
+        }
+        if (editImageInput) {
+          editImageInput.value = '';
+        }
+        uploadedEditImagePath = null; // Reset uploaded image path
+      }
+      
+      // Close edit modal handlers
+      if (closeEditModal) {
+        closeEditModal.addEventListener('click', function(e) {
+          e.preventDefault();
+          closeEditProductModal();
+        });
+      }
+      
+      if (cancelEdit) {
+        cancelEdit.addEventListener('click', function(e) {
+          e.preventDefault();
+          closeEditProductModal();
+        });
+      }
+      
+      // Close edit modal when clicking outside
+      if (editProductModal) {
+        editProductModal.addEventListener('click', function(event) {
+          if (event.target === editProductModal) {
+            closeEditProductModal();
+          }
+        });
+        
+        var editModalContent = editProductModal.querySelector('.modal-content');
+        if (editModalContent) {
+          editModalContent.addEventListener('click', function(event) {
+            event.stopPropagation();
+          });
+        }
+      }
+      
+      // Edit image preview and auto-upload
+      if (editImageInput) {
+        editImageInput.addEventListener('change', function(e) {
+          var file = e.target.files[0];
+          if (file) {
+            // Validate file type
+            if (!file.type.startsWith('image/')) {
+              alert('Please select a valid image file (JPG, PNG, etc.)');
+              editImageInput.value = '';
+              return;
+            }
+            
+            // Show preview immediately
+            var reader = new FileReader();
+            reader.onload = function(e) {
+              editImagePreview.innerHTML = '<img src="' + e.target.result + '" alt="Preview" style="max-width: 200px; max-height: 200px; border-radius: 6px; border: 1px solid #d1d5db;"><p style="font-size: 0.85rem; color: #6b7280; margin-top: 8px;">Uploading...</p>';
+            };
+            reader.readAsDataURL(file);
+            
+            // Auto-upload the image immediately
+            var formData = new FormData();
+            formData.append('image', file);
+            
+            fetch('http://localhost:3000/api/upload/image', {
+              method: 'POST',
+              body: formData
+            })
+            .then(function(response) {
+              if (!response.ok) {
+                throw new Error('Failed to upload image');
+              }
+              return response.json();
+            })
+            .then(function(uploadResult) {
+              uploadedEditImagePath = uploadResult.imageUrl;
+              editImagePreview.innerHTML = '<img src="' + API_BASE_URL + '/' + uploadResult.imageUrl + '" alt="Preview" style="max-width: 200px; max-height: 200px; border-radius: 6px; border: 1px solid #d1d5db;"><p style="font-size: 0.85rem; color: #059669; margin-top: 8px;">✓ Image uploaded successfully</p>';
+            })
+            .catch(function(error) {
+              console.error('Error uploading image:', error);
+              alert('Error uploading image: ' + error.message);
+              editImageInput.value = '';
+              editImagePreview.innerHTML = '';
+              uploadedEditImagePath = null;
+            });
+          }
+        });
+      }
+      
+      // Edit product form submission
+      if (editProductForm) {
+        editProductForm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          
+          // Check permissions
+          var canEdit = !!(permissions.inventory && permissions.inventory.edit);
+          if (permissions.inventory && permissions.inventory.edit === false) {
+            alert('You do not have permission to edit products.');
+            return;
+          }
+          
+          var productId = document.getElementById('edit-product-id').value;
+          if (!productId) {
+            alert('Product ID not found');
+            return;
+          }
+          
+          // Disable submit button
+          var submitBtn = editProductForm.querySelector('button[type="submit"]');
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Updating...';
+          }
+          
+          // Use uploaded image path if available, otherwise keep existing image
+          var imagePathToUse = uploadedEditImagePath || null;
+          updateProductWithImage(imagePathToUse);
+          
+          function updateProductWithImage(imagePath) {
+            // Get form values
+            var productData = {
+              name: document.getElementById('edit-product-name').value,
+              brand: document.getElementById('edit-product-brand').value,
+              category: document.getElementById('edit-product-category').value,
+              size: document.getElementById('edit-product-size').value,
+              condition: document.getElementById('edit-product-condition').value,
+              price: parseFloat(document.getElementById('edit-product-price').value),
+              originalPrice: parseFloat(document.getElementById('edit-product-original-price').value) || null,
+              image: imageUrl
+            };
+            
+            // Disable submit button
+            var submitBtn = editProductForm.querySelector('button[type="submit"]');
+            if (submitBtn) {
+              submitBtn.disabled = true;
+              submitBtn.textContent = 'Updating...';
+            }
+            
+            // First get category_id
+            fetch('http://localhost:3000/api/categories')
+              .then(function(response) { return response.json(); })
+              .then(function(categories) {
+                var foundCategory = categories.find(function(cat) {
+                  return cat.name === productData.category;
+                });
+                var categoryId = foundCategory ? foundCategory.id : null;
+                
+                // If category doesn't exist, create it
+                if (!categoryId && productData.category) {
+                  return fetch('http://localhost:3000/api/categories', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: productData.category })
+                  })
+                  .then(function(response) { return response.json(); })
+                  .then(function(newCategory) { return newCategory.id; });
+                }
+                return categoryId;
+              })
+              .then(function(categoryId) {
+                // Prepare update data
+                var updateData = {
+                  name: productData.name,
+                  brand: productData.brand,
+                  category_id: categoryId,
+                  size: productData.size,
+                  condition_grade: productData.condition,
+                  retail_price: productData.price,
+                  original_price: productData.originalPrice
+                };
+                
+                // Include image path if a new image was uploaded
+                if (imagePath) {
+                  updateData.image = imagePath;
+                }
+                
+                // Update product via API (including image if provided)
+                return fetch('http://localhost:3000/api/products/' + productId, {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(updateData)
+                });
+              })
+              .then(function(response) {
+                if (!response.ok) {
+                  return response.json().then(function(data) {
+                    throw new Error(data.error || 'Failed to update product');
+                  });
+                }
+                return response.json();
+              })
+              .then(function(result) {
+                // Update local product
+                var localProduct = products.find(function(p) {
+                  return p.id === 'p' + productId || p.id === productId;
+                });
+                if (localProduct) {
+                  localProduct.name = productData.name;
+                  localProduct.brand = productData.brand;
+                  localProduct.category = productData.category;
+                  localProduct.size = productData.size;
+                  localProduct.condition = productData.condition;
+                  localProduct.price = productData.price;
+                  localProduct.originalPrice = productData.originalPrice;
+                  if (imagePath) {
+                    localProduct.image = imagePath;
+                  }
+                }
+                
+                localStorage.setItem('products', JSON.stringify(products));
+                
+                // Refresh inventory
+                loadProductsFromServer();
+                
+                alert('Product updated successfully!');
+                closeEditProductModal();
+              })
+              .catch(function(error) {
+                console.error('Error updating product:', error);
+                alert('Error updating product: ' + error.message);
+                if (submitBtn) {
+                  submitBtn.disabled = false;
+                  submitBtn.textContent = 'Update Product';
+                }
+              });
+          }
+        });
+      }
 
       // Function to reset form
       function resetAddProductForm() {
@@ -1759,6 +2659,7 @@
         if (imageInput) {
           imageInput.value = '';
         }
+        uploadedImagePath = null; // Reset uploaded image path
       }
 
       // Function to close modal
@@ -1822,16 +2723,50 @@
         }
       }
 
-      // Image preview
+      // Image preview and auto-upload
       if (imageInput) {
         imageInput.addEventListener('change', function(e) {
           var file = e.target.files[0];
           if (file) {
+            // Validate file type
+            if (!file.type.startsWith('image/')) {
+              alert('Please select a valid image file (JPG, PNG, etc.)');
+              imageInput.value = '';
+              return;
+            }
+            
+            // Show preview immediately
             var reader = new FileReader();
             reader.onload = function(e) {
-              imagePreview.innerHTML = '<img src="' + e.target.result + '" alt="Preview">';
+              imagePreview.innerHTML = '<img src="' + e.target.result + '" alt="Preview"><p style="font-size: 0.85rem; color: #6b7280; margin-top: 8px;">Uploading...</p>';
             };
             reader.readAsDataURL(file);
+            
+            // Auto-upload the image immediately
+            var formData = new FormData();
+            formData.append('image', file);
+            
+            fetch('http://localhost:3000/api/upload/image', {
+              method: 'POST',
+              body: formData
+            })
+            .then(function(response) {
+              if (!response.ok) {
+                throw new Error('Failed to upload image');
+              }
+              return response.json();
+            })
+            .then(function(uploadResult) {
+              uploadedImagePath = uploadResult.imageUrl;
+              imagePreview.innerHTML = '<img src="' + API_BASE_URL + '/' + uploadResult.imageUrl + '" alt="Preview" style="max-width: 200px; max-height: 200px; border-radius: 6px; border: 1px solid #d1d5db;"><p style="font-size: 0.85rem; color: #059669; margin-top: 8px;">✓ Image uploaded successfully</p>';
+            })
+            .catch(function(error) {
+              console.error('Error uploading image:', error);
+              alert('Error uploading image: ' + error.message);
+              imageInput.value = '';
+              imagePreview.innerHTML = '';
+              uploadedImagePath = null;
+            });
           }
         });
       }
@@ -1851,6 +2786,19 @@
             return;
           }
           
+          // Check if image was already uploaded
+          if (!uploadedImagePath) {
+            alert('Please wait for the image to finish uploading, or select an image file.');
+            return;
+          }
+          
+          // Disable submit button to prevent double submission
+          var submitBtn = addProductForm.querySelector('button[type="submit"]');
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Adding Product...';
+          }
+          
           // Get form values
           var productData = {
             name: document.getElementById('product-name').value,
@@ -1861,16 +2809,9 @@
             price: parseFloat(document.getElementById('product-price').value),
             originalPrice: parseFloat(document.getElementById('product-original-price').value),
             stock: parseInt(document.getElementById('product-stock').value),
-            image: imagePreview.querySelector('img') ? imagePreview.querySelector('img').src : ''
+            image: uploadedImagePath // Use the already uploaded file path
           };
-
-          // Disable submit button to prevent double submission
-          var submitBtn = addProductForm.querySelector('button[type="submit"]');
-          if (submitBtn) {
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Adding Product...';
-          }
-
+          
           // Save to database via API
           fetch('http://localhost:3000/api/products', {
             method: 'POST',
@@ -1879,70 +2820,149 @@
             },
             body: JSON.stringify(productData)
           })
+            .then(function(response) {
+              // Some server errors (or wrong URL) return HTML instead of JSON.
+              // Guard against that so we don't get "Unexpected token <" errors.
+              var contentType = response.headers.get('content-type') || '';
+              if (!contentType.includes('application/json')) {
+                return response.text().then(function(text) {
+                  console.error('Non-JSON response when adding product:', text.slice(0, 200));
+                  var message = 'Server returned HTML instead of JSON. ' +
+                    'Make sure the Node server is running on http://localhost:3000 and that /api/products exists.';
+                  throw new Error(message);
+                });
+              }
+
+              return response.json().then(function(data) {
+                if (!response.ok) {
+                  throw new Error(data.error || 'Failed to add product');
+                }
+                return data;
+              });
+            })
+            .then(function(result) {
+              console.log('Product added to database:', result);
+              
+              // Also add to local products array for immediate display
+              var resolvedImage = resolveProductImage(productData.image);
+              var newProduct = {
+                id: 'p' + result.id,
+                name: productData.name,
+                brand: productData.brand,
+                category: productData.category,
+                size: productData.size,
+                condition: productData.condition,
+                price: productData.price,
+                originalPrice: productData.originalPrice,
+                stock: productData.stock,
+                availability: 'In Stock',
+                image: resolvedImage
+              };
+
+              products.push(newProduct);
+              localStorage.setItem('products', JSON.stringify(products));
+              
+              // Close modal and reset form
+              addProductModal.style.display = 'none';
+              addProductForm.reset();
+              imagePreview.innerHTML = '';
+              uploadedImagePath = null; // Reset uploaded image path
+              
+              // Show success message
+              alert('Product added successfully to database!');
+              
+              // Update inventory display if on inventory page
+              if (document.getElementById('inventory') && document.getElementById('inventory').classList.contains('active')) {
+                renderInventory();
+              }
+            })
+            .catch(function(error) {
+              console.error('Error adding product:', error);
+              alert('Error adding product: ' + error.message);
+            })
+            .finally(function() {
+              // Re-enable submit button
+              if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Add Product';
+              }
+            });
+        });
+      }
+
+      // Manual sale form submission
+      if (manualSaleForm) {
+        manualSaleForm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+
+          var customerName = manualSaleCustomerName ? manualSaleCustomerName.value.trim() : '';
+          var email = manualSaleCustomerEmail ? manualSaleCustomerEmail.value.trim() : '';
+          var phone = manualSaleCustomerPhone ? manualSaleCustomerPhone.value.trim() : '';
+          var productId = manualSaleProductSelect ? manualSaleProductSelect.value : '';
+          var quantity = manualSaleQuantityInput ? parseInt(manualSaleQuantityInput.value, 10) : 1;
+          var price = manualSalePriceInput ? parseFloat(manualSalePriceInput.value) : 0;
+
+          if (!productId) {
+            alert('Please select a product to sell.');
+            return;
+          }
+
+          if (!quantity || quantity <= 0) {
+            alert('Quantity must be greater than zero.');
+            return;
+          }
+
+          if (!price || price <= 0) {
+            alert('Please enter a valid price.');
+            return;
+          }
+
+          var submitBtn = manualSaleForm.querySelector('button[type="submit"]');
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Recording...';
+          }
+
+          fetch(API_BASE_URL + '/api/sales/orders', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              customer: {
+                name: customerName || 'Walk-in Customer',
+                email: email || null,
+                phone: phone || null
+              },
+              product_id: productId,
+              quantity: quantity,
+              unit_price: price,
+              created_by: currentUser && currentUser.id ? currentUser.id : null
+            })
+          })
           .then(function(response) {
-            // Some server errors (or wrong URL) return HTML instead of JSON.
-            // Guard against that so we don't get "Unexpected token <" errors.
-            var contentType = response.headers.get('content-type') || '';
-            if (!contentType.includes('application/json')) {
-              return response.text().then(function(text) {
-                console.error('Non-JSON response when adding product:', text.slice(0, 200));
-                var message = 'Server returned HTML instead of JSON. ' +
-                  'Make sure the Node server is running on http://localhost:3000 and that /api/products exists.';
-                throw new Error(message);
+            if (!response.ok) {
+              return response.json().then(function(data) {
+                throw new Error(data.error || 'Failed to record sale');
               });
             }
-
-            return response.json().then(function(data) {
-              if (!response.ok) {
-                throw new Error(data.error || 'Failed to add product');
-              }
-              return data;
-            });
+            return response.json();
           })
-          .then(function(result) {
-            console.log('Product added to database:', result);
-            
-            // Also add to local products array for immediate display
-            var resolvedImage = resolveProductImage(productData.image);
-            var newProduct = {
-              id: 'p' + result.id,
-              name: productData.name,
-              brand: productData.brand,
-              category: productData.category,
-              size: productData.size,
-              condition: productData.condition,
-              price: productData.price,
-              originalPrice: productData.originalPrice,
-              stock: productData.stock,
-              availability: 'In Stock',
-              image: resolvedImage
-          };
-
-          products.push(newProduct);
-          localStorage.setItem('products', JSON.stringify(products));
-          
-          // Close modal and reset form
-          addProductModal.style.display = 'none';
-          addProductForm.reset();
-          imagePreview.innerHTML = '';
-          
-          // Show success message
-            alert('Product added successfully to database!');
-          
-          // Update inventory display if on inventory page
-            if (document.getElementById('inventory') && document.getElementById('inventory').classList.contains('active')) {
-              renderInventory();
-            }
+          .then(function() {
+            alert('Sale recorded successfully!');
+            closeManualSaleModal();
+            loadManualSales();
+            loadProductsFromServer();
           })
           .catch(function(error) {
-            console.error('Error adding product:', error);
-            alert('Error adding product: ' + error.message);
+            console.error('Error recording sale:', error);
+            alert('Failed to record sale: ' + error.message);
           })
           .finally(function() {
-            // Re-enable submit button
             if (submitBtn) {
               submitBtn.disabled = false;
-              submitBtn.textContent = 'Add Product';
+              submitBtn.textContent = 'Record Sale';
             }
           });
         });
@@ -1968,7 +2988,7 @@
         }, 0);
         var inventoryValueEl = document.getElementById('inventory-value');
         if (inventoryValueEl) {
-          inventoryValueEl.textContent = '$' + inventoryValue.toFixed(2);
+          inventoryValueEl.textContent = '₱' + inventoryValue.toFixed(2);
         }
         
         // Update low stock count
@@ -2009,7 +3029,7 @@
               <td>${product.brand || 'N/A'}</td>
               <td>${product.category || 'N/A'}</td>
               <td>${displayStock || 0}</td>
-              <td>$${product.price ? product.price.toFixed(2) : '0.00'}</td>
+              <td>₱${product.price ? product.price.toFixed(2) : '0.00'}</td>
               <td>${product.availability || 'In Stock'}</td>
               <td>
                 <button class="btn-small btn-secondary" onclick="editProduct('${product.id}')">Edit</button>
@@ -2092,18 +3112,8 @@
                 `;
               }).join('');
               
-              // Scroll to top if new movements detected
-              if (hasNewMovements) {
-                setTimeout(function() {
-                  var historySection = document.getElementById('product-history-section');
-                  if (historySection) {
-                    var historyTable = document.getElementById('product-history-table');
-                    if (historyTable) {
-                      historyTable.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }
-                  }
-                }, 100);
-              }
+              // Auto-scroll disabled to prevent unwanted page movement
+              // Users can manually scroll if needed
             }
           })
           .catch(function(error) {
@@ -2116,11 +3126,10 @@
       
       // Check for new inventory movements
       function checkForNewMovements() {
-        var inventorySection = document.getElementById('inventory');
-        var historySection = document.getElementById('product-history-section');
+        var productHistorySection = document.getElementById('product-history');
         
-        // Only check if inventory section is active and history section exists
-        if (inventorySection && inventorySection.classList.contains('active') && historySection) {
+        // Only check if product history section is active
+        if (productHistorySection && productHistorySection.classList.contains('active')) {
           renderProductHistory(false); // Don't force refresh, just check for new ones
         }
       }
@@ -2188,6 +3197,9 @@
           this.classList.add('active');
           // Re-render charts with new timeframe
           renderCharts();
+          // Also update sold items list
+          var timeframe = getCurrentSalesTimeframe();
+          renderSoldItems(timeframe);
         });
       });
       
@@ -2199,6 +3211,9 @@
           mutations.forEach(function(mutation) {
             if (mutation.target.classList.contains('active')) {
               renderCharts();
+              // Also render sold items when section becomes active
+              var timeframe = getCurrentSalesTimeframe();
+              renderSoldItems(timeframe);
             }
           });
         });
@@ -2289,7 +3304,7 @@
             <td>${order.orderId}</td>
             <td><span class="badge ${statusClass}">${order.status.charAt(0).toUpperCase() + order.status.slice(1)}</span></td>
             <td>${order.date}</td>
-            <td>$${order.amount.toFixed(2)}</td>
+            <td>₱${order.amount.toFixed(2)}</td>
             <td>${order.products}</td>
           `;
           tbody.appendChild(row);
@@ -2333,7 +3348,7 @@
                 cells[1].textContent,
                 (cells[2].textContent || '').replace(/\s+/g,' ').trim(),
                 cells[3].textContent,
-                (cells[4].textContent || '').replace('$',''),
+                (cells[4].textContent || '').replace('₱',''),
                 cells[5].textContent
               ]);
             }
@@ -2363,6 +3378,8 @@
       renderCharts(); // Load sales data and render charts
       renderCustomerTable();
       renderProductHistory();
+      populateManualSaleProducts();
+      loadManualSales();
       
       // Check for low stock on page load
       updateLowStockAlerts();
@@ -2371,6 +3388,7 @@
       window.addEventListener('focus', function() {
         loadReservationsFromServer();
         loadProductsFromServer();
+        loadManualSales();
         var salesSection = document.getElementById('sales');
         if (salesSection && salesSection.classList.contains('active')) {
           renderCharts();
@@ -2418,15 +3436,211 @@
         updateLowStockAlerts();
       }, 30000);
       
-      // Auto-refresh product history (every 3 seconds) when inventory section is active
+      // Auto-refresh product history (every 30 seconds) when product history section is active
+      // Reduced frequency to prevent unwanted page movement
       setInterval(function() {
         checkForNewMovements();
-      }, 3000);
+      }, 30000);
       
-      // Initialize history on page load
+      // Initialize history when product history section is shown
+      function initializeProductHistory() {
+        var productHistorySection = document.getElementById('product-history');
+        if (productHistorySection && productHistorySection.classList.contains('active')) {
+          renderProductHistory(true);
+        }
+      }
+      
+      // Listen for section changes to load history when tab is opened
+      var sectionObserver = new MutationObserver(function(mutations) {
+        mutations.forEach(function(mutation) {
+          if (mutation.attributeName === 'class') {
+            var productHistorySection = document.getElementById('product-history');
+            if (productHistorySection && productHistorySection.classList.contains('active')) {
+              initializeProductHistory();
+            }
+          }
+        });
+      });
+      
+      var productHistorySection = document.getElementById('product-history');
+      if (productHistorySection) {
+        sectionObserver.observe(productHistorySection, { attributes: true });
+      }
+      
+      // Initialize history on page load if section is active
       setTimeout(function() {
-        renderProductHistory(true);
+        initializeProductHistory();
       }, 1000);
+      
+      // ==================== SEARCH AND FILTER FUNCTIONALITY ====================
+      
+      // Search input handler
+      var productSearchInput = document.getElementById('product-search');
+      if (productSearchInput) {
+        productSearchInput.addEventListener('input', function(e) {
+          currentSearchTerm = e.target.value;
+          renderInventory();
+        });
+      }
+      
+      // Category filter handler
+      var categoryFilterSelect = document.getElementById('product-category-filter');
+      if (categoryFilterSelect) {
+        categoryFilterSelect.addEventListener('change', function(e) {
+          currentCategoryFilter = e.target.value;
+          renderInventory();
+        });
+      }
+      
+      // Dismiss button handler
+      var dismissLowStockBtn = document.getElementById('dismiss-low-stock-btn');
+      if (dismissLowStockBtn) {
+        dismissLowStockBtn.addEventListener('click', function() {
+          dismissLowStockSection();
+        });
+      }
+      
+      // ==================== NOTIFICATION BELL FUNCTIONALITY ====================
+      
+      var notificationBell = document.getElementById('notification-bell');
+      var notificationDropdown = document.getElementById('notification-dropdown');
+      var notificationBadge = document.getElementById('notification-badge');
+      var activeNotificationTab = 'low-stock';
+      
+      // Get sold items (confirmed reservations)
+      function getSoldItems() {
+        return reservations.filter(function(res) {
+          return res.status === 'Confirmed';
+        }).slice(0, 10); // Show last 10 sold items
+      }
+      
+      // Update notification badge
+      function updateNotificationBadge() {
+        if (!notificationBadge) return;
+        var lowStockCount = getLowStockItems().length;
+        var soldItemsCount = getSoldItems().length;
+        var totalCount = lowStockCount + soldItemsCount;
+        
+        if (totalCount > 0) {
+          notificationBadge.textContent = totalCount > 99 ? '99+' : totalCount;
+          notificationBadge.style.display = 'inline-block';
+        } else {
+          notificationBadge.style.display = 'none';
+        }
+      }
+      
+      // Render notification content
+      function renderNotificationContent(tab) {
+        var content = document.getElementById('notification-content');
+        if (!content) return;
+        
+        if (tab === 'low-stock') {
+          var lowStockItems = getLowStockItems();
+          if (lowStockItems.length === 0) {
+            content.innerHTML = '<div class="notification-empty">No low stock items</div>';
+          } else {
+            content.innerHTML = lowStockItems.map(function(product) {
+              var productImage = resolveProductImage(product.image);
+              return `
+                <div class="notification-item">
+                  <img src="${productImage}" alt="${product.name}" class="notification-item-image" onerror="this.onerror=null;this.src='${DEFAULT_PRODUCT_IMAGE}';">
+                  <div class="notification-item-content">
+                    <div class="notification-item-title">${product.name}</div>
+                    <div class="notification-item-details">${product.brand} • ${product.category}</div>
+                    <div class="notification-item-meta">Stock: ${product.stock} (Low)</div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        } else if (tab === 'sold') {
+          var soldItems = getSoldItems();
+          if (soldItems.length === 0) {
+            content.innerHTML = '<div class="notification-empty">No recent sold items</div>';
+          } else {
+            content.innerHTML = soldItems.map(function(reservation) {
+              var productImage = reservation.image_url || DEFAULT_PRODUCT_IMAGE;
+              var customerName = reservation.first_name && reservation.last_name 
+                ? reservation.first_name + ' ' + reservation.last_name 
+                : reservation.customer_email || 'Customer';
+              var date = new Date(reservation.reserved_at).toLocaleDateString();
+              return `
+                <div class="notification-item">
+                  <img src="${productImage}" alt="${reservation.product_name || 'Product'}" class="notification-item-image" onerror="this.onerror=null;this.src='${DEFAULT_PRODUCT_IMAGE}';">
+                  <div class="notification-item-content">
+                    <div class="notification-item-title">${reservation.product_name || 'Product'}</div>
+                    <div class="notification-item-details">Sold to: ${customerName}</div>
+                    <div class="notification-item-meta">₱${reservation.reserved_price} • ${date}</div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+      }
+      
+      // Toggle notification dropdown
+      if (notificationBell && notificationDropdown) {
+        notificationBell.addEventListener('click', function(e) {
+          e.stopPropagation();
+          var isVisible = notificationDropdown.style.display === 'block';
+          notificationDropdown.style.display = isVisible ? 'none' : 'block';
+          if (!isVisible) {
+            renderNotificationContent(activeNotificationTab);
+          }
+        });
+        
+        // Close notifications button
+        var closeNotificationsBtn = document.getElementById('close-notifications');
+        if (closeNotificationsBtn) {
+          closeNotificationsBtn.addEventListener('click', function() {
+            notificationDropdown.style.display = 'none';
+          });
+        }
+        
+        // Notification tabs
+        var notificationTabs = document.querySelectorAll('.notification-tab');
+        notificationTabs.forEach(function(tab) {
+          tab.addEventListener('click', function() {
+            notificationTabs.forEach(function(t) { t.classList.remove('active'); });
+            tab.classList.add('active');
+            activeNotificationTab = tab.getAttribute('data-tab');
+            renderNotificationContent(activeNotificationTab);
+          });
+        });
+        
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+          if (!notificationBell.contains(e.target) && !notificationDropdown.contains(e.target)) {
+            notificationDropdown.style.display = 'none';
+          }
+        });
+      }
+      
+      // Update notifications when reservations are loaded
+      var originalLoadReservations = loadReservationsFromServer;
+      loadReservationsFromServer = function() {
+        return originalLoadReservations().then(function() {
+          updateNotificationBadge();
+          if (notificationDropdown && notificationDropdown.style.display === 'block') {
+            renderNotificationContent(activeNotificationTab);
+          }
+          // Update sold items list if sales section is active
+          var salesSection = document.getElementById('sales');
+          if (salesSection && salesSection.classList.contains('active')) {
+            var timeframe = getCurrentSalesTimeframe();
+            renderSoldItems(timeframe);
+          }
+          return reservations;
+        });
+      };
+      
+      // Load reservations on page load for notifications
+      setTimeout(function() {
+        loadReservationsFromServer().then(function() {
+          updateNotificationBadge();
+        });
+      }, 500);
 
       // ==================== REAL-TIME UPDATES (WebSocket) ====================
       var socket = null;
@@ -2510,6 +3724,7 @@
             if (salesSection && salesSection.classList.contains('active')) {
               renderCharts();
             }
+            loadManualSales();
           });
           
           // Listen for inventory movement updates
@@ -2537,24 +3752,24 @@
       }
       
       // Enhanced polling with reduced intervals (fallback if WebSocket fails)
-      // Auto-refresh reservations every 3 seconds (reduced from 5)
+      // Auto-refresh reservations every 30 seconds (reduced to prevent unwanted updates)
       setInterval(function() {
         loadReservationsFromServer();
-      }, 3000);
+      }, 30000);
       
-      // Auto-refresh sales data every 15 seconds (reduced from 30) when active
+      // Auto-refresh sales data every 60 seconds when active (reduced to prevent unwanted updates)
       setInterval(function() {
         if (document.getElementById('sales') && document.getElementById('sales').classList.contains('active')) {
           renderCharts();
         }
-      }, 15000);
+      }, 60000);
       
-      // Auto-refresh inventory every 5 seconds
+      // Auto-refresh inventory every 30 seconds (reduced to prevent unwanted updates)
       setInterval(function() {
         if (document.getElementById('inventory') && document.getElementById('inventory').classList.contains('active')) {
           loadProductsFromServer();
         }
-      }, 5000);
+      }, 30000);
 
     })();
   </script>

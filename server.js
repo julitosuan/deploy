@@ -5,6 +5,9 @@ const bcrypt = require('bcryptjs');
 const http = require('http');
 const { Server } = require('socket.io');
 const { query, testConnection } = require('./config/database');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
 
 const app = express();
 const server = http.createServer(app);
@@ -61,10 +64,73 @@ async function getRoleIdByName(roleName) {
   throw error;
 }
 
+async function getOrCreateCustomerFromPayload(customerPayload = {}) {
+  if (!customerPayload) return null;
+  if (customerPayload.customer_id) {
+    return customerPayload.customer_id;
+  }
+
+  const email = (customerPayload.email || '').trim().toLowerCase() || null;
+
+  if (email) {
+    const existing = await query('SELECT id FROM customers WHERE email = ?', [email]);
+    if (existing.length > 0) {
+      return existing[0].id;
+    }
+  }
+
+  const name = customerPayload.name || '';
+  const nameParts = name.split(' ');
+  const firstName = customerPayload.first_name || nameParts[0] || 'Customer';
+  const lastName = customerPayload.last_name || nameParts.slice(1).join(' ') || '';
+  const phone = customerPayload.phone || null;
+
+  const result = await query(`
+    INSERT INTO customers (first_name, last_name, email, phone)
+    VALUES (?, ?, ?, ?)
+  `, [firstName, lastName, email, phone]);
+
+  return result.insertId;
+}
+
 // Middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Serve uploaded images
+app.use('/uploads', express.static('uploads'));
+
+// Configure multer for file uploads
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    const uploadDir = 'uploads/images';
+    // Create directory if it doesn't exist
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: function (req, file, cb) {
+    // Generate unique filename: product-timestamp-random.jpg
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname);
+    cb(null, 'product-' + uniqueSuffix + ext);
+  }
+});
+
+const upload = multer({ 
+  storage: storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: function (req, file, cb) {
+    // Accept only image files
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed!'), false);
+    }
+  }
+});
 
 // Test database connection on startup
 testConnection();
@@ -252,6 +318,26 @@ app.get('/api/auth/session', async (req, res) => {
 
 // ==================== PRODUCTS ENDPOINTS ====================
 
+// Upload product image endpoint
+app.post('/api/upload/image', upload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No image file provided' });
+    }
+    
+    // Return the file path relative to the server root
+    const imagePath = 'uploads/images/' + req.file.filename;
+    res.json({ 
+      success: true, 
+      imageUrl: imagePath,
+      filename: req.file.filename
+    });
+  } catch (error) {
+    console.error('Image upload error:', error);
+    res.status(500).json({ error: 'Failed to upload image: ' + error.message });
+  }
+});
+
 // Get all products
 app.get('/api/products', async (req, res) => {
   try {
@@ -426,6 +512,29 @@ app.put('/api/products/:id', async (req, res) => {
         ${updates.join(', ')}
       WHERE id = ?
     `, values);
+
+    // Update product image if provided
+    if (req.body.image) {
+      // Check if image already exists
+      const existingImages = await query(
+        'SELECT id FROM product_images WHERE product_id = ? AND is_primary = 1',
+        [id]
+      );
+      
+      if (existingImages.length > 0) {
+        // Update existing primary image
+        await query(
+          'UPDATE product_images SET image_url = ? WHERE product_id = ? AND is_primary = 1',
+          [req.body.image, id]
+        );
+      } else {
+        // Insert new primary image
+        await query(`
+          INSERT INTO product_images (product_id, image_url, is_primary)
+          VALUES (?, ?, 1)
+        `, [id, req.body.image]);
+      }
+    }
 
     // Broadcast product update
     broadcastUpdate('product:updated', { id: id });
@@ -782,6 +891,159 @@ app.get('/api/inventory/movements', async (req, res) => {
 // ==================== HEALTH CHECK ====================
 
 // ==================== SALES ENDPOINTS ====================
+
+// Get recent manual sales orders
+app.get('/api/sales/orders', async (req, res) => {
+  try {
+    const orders = await query(`
+      SELECT 
+        so.id,
+        so.order_number,
+        so.customer_id,
+        so.total_amount,
+        so.status,
+        so.payment_status,
+        so.ordered_at,
+        COALESCE(CONCAT_WS(' ', c.first_name, c.last_name), 'Walk-in Customer') as customer_name,
+        c.email as customer_email,
+        c.phone as customer_phone
+      FROM sales_orders so
+      LEFT JOIN customers c ON so.customer_id = c.id
+      ORDER BY so.ordered_at DESC
+      LIMIT 50
+    `);
+
+    if (orders.length === 0) {
+      return res.json([]);
+    }
+
+    const orderIds = orders.map(order => order.id);
+    const orderItems = await query(`
+      SELECT 
+        soi.sales_order_id,
+        soi.product_id,
+        soi.quantity,
+        soi.unit_price,
+        p.name as product_name
+      FROM sales_order_items soi
+      JOIN products p ON soi.product_id = p.id
+      WHERE soi.sales_order_id IN (?)
+    `, [orderIds]);
+
+    const itemsByOrder = {};
+    orderItems.forEach(item => {
+      if (!itemsByOrder[item.sales_order_id]) {
+        itemsByOrder[item.sales_order_id] = [];
+      }
+      itemsByOrder[item.sales_order_id].push({
+        product_id: item.product_id,
+        product_name: item.product_name,
+        quantity: item.quantity,
+        unit_price: parseFloat(item.unit_price)
+      });
+    });
+
+    const response = orders.map(order => ({
+      id: order.id,
+      order_number: order.order_number,
+      customer_name: order.customer_name,
+      customer_email: order.customer_email,
+      customer_phone: order.customer_phone,
+      total_amount: parseFloat(order.total_amount),
+      status: order.status,
+      payment_status: order.payment_status,
+      ordered_at: order.ordered_at,
+      items: itemsByOrder[order.id] || []
+    }));
+
+    res.json(response);
+  } catch (error) {
+    console.error('Get sales orders error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Create manual sales order
+app.post('/api/sales/orders', async (req, res) => {
+  try {
+    const { customer = {}, product_id, quantity = 1, unit_price, created_by } = req.body;
+
+    if (!product_id) {
+      return res.status(400).json({ error: 'product_id is required' });
+    }
+
+    const numericProductId = product_id.toString().startsWith('p')
+      ? product_id.toString().substring(1)
+      : product_id;
+
+    const qty = parseInt(quantity, 10);
+    if (Number.isNaN(qty) || qty <= 0) {
+      return res.status(400).json({ error: 'Quantity must be greater than zero' });
+    }
+
+    const productsResult = await query(
+      'SELECT id, name, stock_quantity, retail_price FROM products WHERE id = ?',
+      [numericProductId]
+    );
+    if (productsResult.length === 0) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+
+    const product = productsResult[0];
+    if (product.stock_quantity < qty) {
+      return res.status(400).json({
+        error: `Insufficient stock. Available: ${product.stock_quantity}, Requested: ${qty}`
+      });
+    }
+
+    const price = unit_price !== undefined && unit_price !== null
+      ? parseFloat(unit_price)
+      : parseFloat(product.retail_price || 0);
+
+    if (Number.isNaN(price) || price <= 0) {
+      return res.status(400).json({ error: 'Invalid unit price' });
+    }
+
+    const customerId = await getOrCreateCustomerFromPayload(customer);
+
+    const orderNumber = 'SO-' + Date.now().toString().slice(-8);
+    const totalAmount = price * qty;
+
+    const orderResult = await query(`
+      INSERT INTO sales_orders (order_number, customer_id, total_amount, status, payment_status, created_by)
+      VALUES (?, ?, ?, 'Paid', 'Paid', ?)
+    `, [orderNumber, customerId || null, totalAmount, created_by || null]);
+
+    const salesOrderId = orderResult.insertId;
+
+    await query(`
+      INSERT INTO sales_order_items (sales_order_id, product_id, quantity, unit_price)
+      VALUES (?, ?, ?, ?)
+    `, [salesOrderId, numericProductId, qty, price]);
+
+    await query('UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ?', [qty, numericProductId]);
+
+    await query(`
+      INSERT INTO inventory_movements (product_id, change_qty, reason, reference_type, reference_id)
+      VALUES (?, ?, 'sale', 'sales_order', ?)
+    `, [numericProductId, -qty, salesOrderId]);
+
+    // Broadcast updates
+    const newStock = product.stock_quantity - qty;
+    broadcastUpdate('sales:updated');
+    broadcastUpdate('inventory:updated');
+    broadcastUpdate('product:stock-changed', { id: numericProductId, newStock });
+
+    res.json({
+      success: true,
+      order_id: salesOrderId,
+      order_number: orderNumber
+    });
+  } catch (error) {
+    console.error('Create manual sales order error:', error);
+    res.status(500).json({ error: 'Internal server error: ' + error.message });
+  }
+});
 
 // Get sales statistics
 app.get('/api/sales/statistics', async (req, res) => {
