@@ -5,6 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "start:clean": "powershell -ExecutionPolicy Bypass -File start-server.ps1",
+    "kill-port": "powershell -ExecutionPolicy Bypass -File kill-port.ps1",
     "dev": "node server.js",
     "create-super-admin": "node create-super-admin.js"
   },

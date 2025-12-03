@@ -95,14 +95,15 @@ CREATE TABLE product_images (
 ) ENGINE=InnoDB;
 
 CREATE TABLE inventory_movements (
-  id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  product_id    BIGINT UNSIGNED NOT NULL,
-  change_qty    INT NOT NULL,
-  reason        ENUM('sale','reservation','restock','adjustment','return') NOT NULL,
+  id             BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  product_id     BIGINT UNSIGNED NOT NULL,
+  change_qty     INT NOT NULL,
+  reason         VARCHAR(255) NULL,
   reference_type VARCHAR(50),
-  reference_id  VARCHAR(60),
-  created_by    BIGINT UNSIGNED,
-  created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  reference_id   VARCHAR(60),
+  transaction_id VARCHAR(64) UNIQUE,
+  created_by     BIGINT UNSIGNED,
+  created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_movements_product FOREIGN KEY (product_id) REFERENCES products(id),
   CONSTRAINT fk_movements_user FOREIGN KEY (created_by) REFERENCES users(id)
 ) ENGINE=InnoDB;
