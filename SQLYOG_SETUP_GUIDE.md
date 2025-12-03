@@ -51,7 +51,7 @@
 ## Part 2: Setting Up Node.js Connection
 
 ### Step 1: Verify .env File
-1. **Open your project folder** in File Explorer: `C:\Users\User\Documents\HAHA`
+1. **Open your project folder** in File Explorer: `"C:\Users\Jude Arjun Tomonas\OneDrive\Desktop\12355\HAHA"`
 2. **Check if `.env` file exists** (it might be hidden - enable "Show hidden files" in File Explorer)
 3. **If it doesn't exist**, I've created it for you with these settings:
    ```
@@ -68,7 +68,7 @@
 1. **Open PowerShell or Command Prompt**
 2. **Navigate to your project folder:**
    ```powershell
-   cd C:\Users\User\Documents\HAHA
+   cd C:\Users\Jude Arjun Tomonas\OneDrive\Desktop\12355\HAHA
    ```
 3. **Install all required packages:**
    ```powershell
