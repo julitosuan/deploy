@@ -16,7 +16,7 @@
 <body>
   <!-- Sidebar Navigation -->
     <aside class="sidebar">
-      <h2 class="logo">Super Admin Panel</h2>
+      <h2 class="logo" id="sidebar-logo">Super Admin Panel</h2>
       <nav>
         <ul>
           <li>
@@ -76,9 +76,19 @@
 
 
     <!-- Inventory -->
-    <section id="inventory" class="section active">
+    <section id="inventory" class="section active inventory-enhanced">
+      <div class="inventory-header-enhanced">
+        <div>
       <h1>Inventory</h1>
-      <div id="inventory-restricted" class="alert" hidden>
+          <p class="inventory-subtitle">Manage your product inventory and stock levels</p>
+        </div>
+      </div>
+      <div id="inventory-restricted" class="alert inventory-restricted-alert" hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
         Access denied: This user cannot view the inventory.
       </div>
       
@@ -108,12 +118,50 @@
         </div>
       </div>
       
-      <div class="inventory-actions">
-        <button id="export-csv-btn" class="btn">Export to CSV/Excel</button>
-        <button id="print-inventory-btn" class="btn btn-secondary">Print Inventory Report</button>
-        <button id="add-product-btn" class="btn btn-success">Add New Product</button>
+      <div class="inventory-actions-card">
+        <div class="inventory-actions-header">
+          <div class="inventory-actions-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+          </div>
+          <h3>Quick Actions</h3>
+        </div>
+        <div class="inventory-actions">
+          <button id="export-csv-btn" class="btn inventory-action-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Export to CSV/Excel
+          </button>
+          <button id="print-inventory-btn" class="btn btn-secondary inventory-action-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            Print Inventory Report
+          </button>
+          <button id="add-product-btn" class="btn btn-success inventory-action-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right: 8px;">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Add New Product
+          </button>
+        </div>
       </div>
-      <div id="inventory-unsaved-banner" class="unsaved-banner" hidden>
+      <div id="inventory-unsaved-banner" class="unsaved-banner inventory-unsaved-enhanced" hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
         Unsaved changes detected. Please save each product update before leaving this page.
       </div>
 
@@ -136,8 +184,13 @@
             </div>
             <div class="form-group">
               <label for="product-category">Category:</label>
-              <input type="text" id="product-category" list="category-list" placeholder="Enter or select category name" autocomplete="off" required>
-              <datalist id="category-list"></datalist>
+              <select id="product-category" required>
+                <option value="">Select a category</option>
+                <option value="Home & Furniture">Home & Furniture</option>
+                <option value="Kitchenware & Tableware">Kitchenware & Tableware</option>
+                <option value="Electronics & Appliances">Electronics & Appliances</option>
+                <option value="Fashion & Accessories (Ukay-Ukay)">Fashion & Accessories (Ukay-Ukay)</option>
+              </select>
             </div>
             <div class="form-group">
               <label for="product-size">Size: <span style="color: #6b7280; font-weight: normal;">(Optional)</span></label>
@@ -204,14 +257,19 @@
               <input type="text" id="edit-product-name" required>
             </div>
             <div class="form-group">
-              <label for="edit-product-brand">Brand:</label>
-              <input type="text" id="edit-product-brand" list="edit-brand-list" placeholder="Enter or select brand name" autocomplete="off" required>
+              <label for="edit-product-brand">Brand: <span style="color: #6b7280; font-weight: normal;">(Optional)</span></label>
+              <input type="text" id="edit-product-brand" list="edit-brand-list" placeholder="Enter or select brand name (Optional)" autocomplete="off">
               <datalist id="edit-brand-list"></datalist>
             </div>
             <div class="form-group">
               <label for="edit-product-category">Category:</label>
-              <input type="text" id="edit-product-category" list="edit-category-list" placeholder="Enter or select category name" autocomplete="off" required>
-              <datalist id="edit-category-list"></datalist>
+              <select id="edit-product-category" required>
+                <option value="">Select a category</option>
+                <option value="Home & Furniture">Home & Furniture</option>
+                <option value="Kitchenware & Tableware">Kitchenware & Tableware</option>
+                <option value="Electronics & Appliances">Electronics & Appliances</option>
+                <option value="Fashion & Accessories (Ukay-Ukay)">Fashion & Accessories (Ukay-Ukay)</option>
+              </select>
             </div>
             <div class="form-group">
               <label for="edit-product-size">Size: <span style="color: #6b7280; font-weight: normal;">(Optional)</span></label>
@@ -269,71 +327,250 @@
           </form>
         </div>
       </div>
-      <div class="cards">
-        <div class="card">Total Products: <span id="total-products-count">0</span></div>
-        <div class="card">Inventory Value: <span id="inventory-value">₱0</span></div>
-        <div class="card low-stock-card">
-          <span>Low Stock Items: <span id="low-stock-items-count" class="low-stock-badge">0</span></span>
+      <div class="inventory-stats-grid">
+        <div class="inventory-stat-card">
+          <div class="inventory-stat-icon" style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); color: #2563eb;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+              <line x1="7" y1="7" x2="7.01" y2="7"></line>
+            </svg>
         </div>
-        <div class="card">Sales Today: <span>35</span></div>
+          <div class="inventory-stat-content">
+            <span class="inventory-stat-label">Total Products</span>
+            <strong class="inventory-stat-value" id="total-products-count">0</strong>
+          </div>
+        </div>
+        <div class="inventory-stat-card">
+          <div class="inventory-stat-icon" style="background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); color: #059669;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <text x="12" y="18" font-size="20" font-weight="bold" text-anchor="middle" fill="currentColor">₱</text>
+            </svg>
+          </div>
+          <div class="inventory-stat-content">
+            <span class="inventory-stat-label">Inventory Value</span>
+            <strong class="inventory-stat-value" id="inventory-value">₱0</strong>
+          </div>
+        </div>
+        <div class="inventory-stat-card inventory-stat-card-warning">
+          <div class="inventory-stat-icon" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: #f59e0b;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <div class="inventory-stat-content">
+            <span class="inventory-stat-label">Low Stock Items</span>
+            <strong class="inventory-stat-value">
+              <span id="low-stock-items-count" class="low-stock-badge-enhanced">0</span>
+            </strong>
+          </div>
+        </div>
+        <div class="inventory-stat-card">
+          <div class="inventory-stat-icon" style="background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%); color: #ec4899;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <text x="12" y="18" font-size="20" font-weight="bold" text-anchor="middle" fill="currentColor">₱</text>
+            </svg>
+          </div>
+          <div class="inventory-stat-content">
+            <span class="inventory-stat-label">Sales Today</span>
+            <strong class="inventory-stat-value">35</strong>
+          </div>
+        </div>
       </div>
 
       <!-- Low Stock Items Section -->
-      <div id="low-stock-section" class="low-stock-section" style="display: none;">
-        <div class="section-header-with-action">
-          <h2>⚠️ Low Stock Items Requiring Attention</h2>
-          <button id="dismiss-low-stock-btn" class="btn btn-secondary">Dismiss</button>
+      <div id="low-stock-section" class="low-stock-section low-stock-section-enhanced" style="display: none;">
+        <div class="low-stock-header-card">
+          <div class="low-stock-header-content">
+            <div class="low-stock-header-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </div>
+            <div>
+              <h2>Low Stock Items Requiring Attention</h2>
+              <p class="low-stock-subtitle">These products need restocking soon</p>
+            </div>
+          </div>
+          <button id="dismiss-low-stock-btn" class="btn btn-secondary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+            Dismiss
+          </button>
         </div>
         <div class="low-stock-items-grid" id="low-stock-items-grid">
           <!-- Low stock items will be displayed here -->
         </div>
       </div>
 
+      <div class="inventory-table-card">
+        <div class="inventory-table-header-section">
+          <div class="inventory-table-header">
+            <div class="inventory-table-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+            </div>
       <h2>Product List</h2>
+          </div>
       
       <!-- Search and Filter Controls -->
-      <div class="product-filters" style="margin-bottom: 20px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
-        <div style="flex: 1; min-width: 250px;">
-          <input type="text" id="product-search" placeholder="🔍 Search products by name or brand..." 
-                 style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px;">
+          <div class="product-filters-enhanced">
+            <div class="product-filter-group">
+              <label for="product-search" class="product-filter-label">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.35-4.35"></path>
+                </svg>
+                Search Products
+              </label>
+              <input type="text" id="product-search" class="product-search-input" placeholder="Search by name or brand...">
         </div>
-        <div style="min-width: 200px;">
-          <select id="product-category-filter" 
-                  style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; background: white; cursor: pointer;">
+            <div class="product-filter-group">
+              <label for="product-category-filter" class="product-filter-label">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                  <path d="M2 17l10 5 10-5"></path>
+                  <path d="M2 12l10 5 10-5"></path>
+                </svg>
+                Category
+              </label>
+              <select id="product-category-filter" class="product-category-select">
             <option value="">All Categories</option>
           </select>
         </div>
       </div>
-      <table id="inventory-table" style="table-layout: fixed; width: 100%;">
+        </div>
+        <div class="inventory-table-wrapper">
+          <table id="inventory-table" class="inventory-table-enhanced">
         <thead>
           <tr>
-            <th style="width: 100px;">Product Image</th>
-            <th style="width: 200px;">Product Name</th>
-            <th style="width: 150px;">Quantity</th>
-            <th style="width: 120px;">Stock Status</th>
-            <th style="width: 120px;">Retail Price</th>
-            <th style="width: 120px;">Wholesale Price</th>
-            <th style="width: 150px;">Actions</th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                  </svg>
+                  Image
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                  </svg>
+                  Product Name
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                  </svg>
+                  Quantity
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  Stock Status
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                  </svg>
+                  Retail Price
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                  </svg>
+                  Wholesale Price
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24"></path>
+                  </svg>
+                  Actions
+                </th>
           </tr>
         </thead>
         <tbody id="inventory-table-body">
           <!-- Products will be loaded here -->
         </tbody>
       </table>
+        </div>
+      </div>
     </section>
 
     <!-- Logout Confirmation Modal -->
-    <div id="logout-modal" class="modal" style="display: none;">
-      <div class="modal-content" style="max-width: 400px;">
-        <div class="modal-header">
-          <h2>Confirm Logout</h2>
-          <span class="close" id="close-logout-modal">&times;</span>
+    <div id="logout-modal" class="modal logout-modal-enhanced" style="display: none;">
+      <div class="modal-content logout-modal-content">
+        <div class="logout-modal-backdrop"></div>
+        <div class="modal-header logout-header-enhanced">
+          <div class="logout-icon-container">
+            <div class="logout-icon-wrapper">
+              <div class="logout-icon-pulse"></div>
+              <svg class="logout-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
         </div>
-        <div class="modal-body">
-          <p style="margin-bottom: 20px; color: #374151;">Are you sure you want to logout?</p>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" id="cancel-logout">Cancel</button>
-            <button type="button" class="btn btn-danger" id="confirm-logout">Logout</button>
+          </div>
+          <h2 class="logout-title">Confirm Logout</h2>
+          <p class="logout-subtitle">You're about to sign out</p>
+          <span class="close logout-close" id="close-logout-modal">&times;</span>
+          </div>
+        <div class="modal-body logout-body-enhanced">
+          <div class="logout-warning-box">
+            <svg class="logout-warning-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <p class="logout-message">You'll need to sign in again to access the admin panel.</p>
+        </div>
+          <div class="logout-user-card">
+            <div class="logout-user-avatar-wrapper">
+              <div class="logout-user-avatar-border"></div>
+              <img id="logout-user-avatar-img" src="https://via.placeholder.com/60?text=U" alt="User" class="logout-user-avatar">
+            </div>
+            <div class="logout-user-details">
+              <strong id="logout-user-name" class="logout-user-name">Admin</strong>
+              <span id="logout-user-email" class="logout-user-email">admin@example.com</span>
+              <div class="logout-user-status">
+                <span class="logout-status-dot"></span>
+                <span>Active Session</span>
+              </div>
+            </div>
+          </div>
+          <div class="form-actions logout-actions">
+            <button type="button" class="btn btn-secondary logout-cancel-btn" id="cancel-logout">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+              Cancel
+            </button>
+            <button type="button" class="btn btn-danger logout-confirm-btn" id="confirm-logout">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right: 6px;">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              Logout
+            </button>
           </div>
         </div>
       </div>
@@ -372,21 +609,85 @@
     </section>
 
     <!-- Sales -->
-    <section id="sales" class="section">
-      <h1>Sales</h1>
-      <div class="section-header-with-action" style="margin-bottom: 16px; display:flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+    <section id="sales" class="section sales-enhanced">
+      <div class="sales-header-enhanced">
         <div>
-          <h2 style="margin-bottom: 4px;">Recent Sales</h2>
-          <div style="font-size: 0.9rem; color: #6b7280;">Total sold: <span id="sales-total-amount">₱0.00</span></div>
+          <h1>Sales</h1>
+          <p class="sales-subtitle">View and analyze your sales performance</p>
         </div>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap: wrap;">
-          <label for="sales-timeframe-filter" style="font-size:0.85rem; color:#4b5563;">Timeframe:</label>
-          <select id="sales-timeframe-filter" style="padding:6px 8px; border-radius:6px; border:1px solid #d1d5db;">
+        <div class="sales-summary-card">
+          <div class="sales-summary-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <text x="12" y="18" font-size="20" font-weight="bold" text-anchor="middle" fill="currentColor">₱</text>
+            </svg>
+          </div>
+          <div class="sales-summary-content">
+            <span class="sales-summary-label">Total Sales</span>
+            <strong class="sales-summary-value" id="sales-total-amount">₱0.00</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="sales-actions-card" style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border-radius: 16px; padding: 24px; margin-bottom: 28px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05); border: 1px solid rgba(255, 255, 255, 0.8);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+          <div>
+            <h3 style="margin: 0 0 8px 0; font-size: 1.1rem; color: #111827; font-weight: 600;">Sales Management</h3>
+            <p style="margin: 0; color: #6b7280; font-size: 0.9rem;">Manage your sales records</p>
+          </div>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <button id="reset-categories-btn" class="btn btn-secondary" style="display: flex; align-items: center; gap: 8px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="1 4 1 10 7 10"></polyline>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+              </svg>
+              Reset Categories
+            </button>
+            <button id="delete-all-sales-btn" class="btn btn-danger" style="display: flex; align-items: center; gap: 8px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              Delete All Sales
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sales-filters-card">
+        <div class="sales-filters-header">
+          <div class="sales-filters-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+          </div>
+          <h3>Filter Options</h3>
+        </div>
+        <div class="sales-filters-content">
+          <div class="sales-filter-group">
+            <label for="sales-timeframe-filter" class="sales-filter-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              Timeframe
+            </label>
+            <select id="sales-timeframe-filter" class="sales-filter-select">
             <option value="daily">Daily</option>
             <option value="monthly">Monthly</option>
             <option value="yearly">Yearly</option>
           </select>
-          <select id="sales-month-filter" style="padding:6px 8px; border-radius:6px; border:1px solid #d1d5db; display:none;">
+          </div>
+          <div class="sales-filter-group" id="sales-month-filter-group" style="display:none;">
+            <label for="sales-month-filter" class="sales-filter-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              Month
+            </label>
+            <select id="sales-month-filter" class="sales-filter-select">
             <option value="1">January</option>
             <option value="2">February</option>
             <option value="3">March</option>
@@ -400,42 +701,132 @@
             <option value="11">November</option>
             <option value="12">December</option>
           </select>
-          <input id="sales-year-filter" type="number" style="width:90px; padding:6px 8px; border-radius:6px; border:1px solid #d1d5db; display:none;" />
-          <label for="sales-category-filter" style="font-size:0.85rem; color:#4b5563; margin-left:8px;">Category:</label>
-          <select id="sales-category-filter" style="padding:6px 8px; border-radius:6px; border:1px solid #d1d5db; min-width:160px;">
+          </div>
+          <div class="sales-filter-group" id="sales-year-filter-group" style="display:none;">
+            <label for="sales-year-filter" class="sales-filter-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              Year
+            </label>
+            <input id="sales-year-filter" type="number" class="sales-filter-input" />
+          </div>
+          <div class="sales-filter-group">
+            <label for="sales-category-filter" class="sales-filter-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                <path d="M2 17l10 5 10-5"></path>
+                <path d="M2 12l10 5 10-5"></path>
+              </svg>
+              Category
+            </label>
+            <select id="sales-category-filter" class="sales-filter-select">
             <option value="">All Categories</option>
           </select>
         </div>
       </div>
-      <div class="card-table-wrapper">
-        <table class="card-table manual-sales-table">
+      </div>
+
+      <div class="sales-table-card">
+        <div class="sales-table-header">
+          <div class="sales-table-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+          </div>
+          <h2>Recent Sales</h2>
+        </div>
+        <div class="sales-table-wrapper">
+          <table class="sales-table-enhanced">
           <thead>
             <tr>
-              <th>Order</th>
-              <th>Product</th>
-              <th>Category</th>
-              <th>Total</th>
-              <th>Date / Time</th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                  </svg>
+                  Order
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                  </svg>
+                  Product
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                    <path d="M2 17l10 5 10-5"></path>
+                    <path d="M2 12l10 5 10-5"></path>
+                  </svg>
+                  Category
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                  </svg>
+                  Total
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  Date / Time
+                </th>
             </tr>
           </thead>
           <tbody id="sales-manual-sales-table-body">
             <tr>
-              <td colspan="5" style="padding: 20px; text-align: center; color: #6b7280;">No sales recorded yet.</td>
+                <td colspan="5" class="sales-loading">
+                  <div class="sales-loading-content">
+                    <svg class="sales-loading-spinner" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="12" y1="2" x2="12" y2="6"></line>
+                      <line x1="12" y1="18" x2="12" y2="22"></line>
+                      <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+                      <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+                      <line x1="2" y1="12" x2="6" y2="12"></line>
+                      <line x1="18" y1="12" x2="22" y2="12"></line>
+                      <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+                      <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+                    </svg>
+                    <span>No sales recorded yet.</span>
+                  </div>
+                </td>
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
     </section>
 
     <!-- Manual Sales Entry -->
-    <section id="sales-entry" class="section">
+    <section id="sales-entry" class="section sales-entry-enhanced">
+      <div class="sales-entry-header-enhanced">
+        <div>
       <h1>Record Sales</h1>
-      <div class="manual-sales-grid">
-        <div class="manual-sales-card">
-          <h2>Select Product</h2>
-          <!-- Product gallery for selecting item -->
-          <div id="sales-entry-product-grid" class="product-grid"></div>
+          <p class="sales-entry-subtitle">Select a product to record a new sale</p>
         </div>
+      </div>
+      <div class="sales-entry-card">
+        <div class="sales-entry-card-header">
+          <div class="sales-entry-card-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </div>
+          <h2>Select Product</h2>
+        </div>
+        <div id="sales-entry-product-grid" class="product-grid sales-entry-grid-enhanced"></div>
       </div>
     </section>
 
@@ -479,8 +870,22 @@
             <small id="manual-sale-stock-info" class="text-muted">Stock: —</small>
           </div>
           <div class="form-group">
+            <label>Price Type</label>
+            <div style="display: flex; gap: 12px; margin-bottom: 8px;">
+              <label style="display: flex; align-items: center; cursor: pointer; flex: 1;">
+                <input type="radio" name="price-type" id="price-type-retail" value="retail" checked style="margin-right: 6px;">
+                <span>Retail</span>
+              </label>
+              <label style="display: flex; align-items: center; cursor: pointer; flex: 1;">
+                <input type="radio" name="price-type" id="price-type-wholesale" value="wholesale" style="margin-right: 6px;">
+                <span>Wholesale</span>
+              </label>
+            </div>
+          </div>
+          <div class="form-group">
             <label for="manual-sale-price">Unit Price (₱)</label>
-            <input type="number" id="manual-sale-price" min="0" step="0.01" required>
+            <input type="number" id="manual-sale-price" min="0" step="0.01" required readonly style="background-color: #f3f4f6; cursor: not-allowed; color: #374151; font-weight: 600;">
+            <small id="manual-sale-price-info" class="text-muted" style="font-size: 0.85em;"></small>
           </div>
           <div class="form-group">
             <label>Total (₱)</label>
@@ -507,37 +912,146 @@
     </div>
 
     <!-- Product History -->
-    <section id="product-history" class="section">
+    <section id="product-history" class="section product-history-enhanced">
+      <div class="history-header-enhanced">
+        <div>
       <h1>Product History</h1>
-      
-      <div class="section-header-with-action" style="margin-bottom: 20px;">
-        <div style="margin-bottom: 16px;">
-          <label for="history-category-filter" style="margin-right: 8px; font-weight: 500;">Filter by Category:</label>
-          <select id="history-category-filter" style="padding: 8px; border-radius: 6px; border: 1px solid #d1d5db; min-width: 200px;">
+          <p class="history-subtitle">Track all inventory movements and changes</p>
+        </div>
+        <div class="history-stats">
+          <div class="history-stat-card">
+            <div class="history-stat-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+            </div>
+            <div class="history-stat-content">
+              <span class="history-stat-label">Total Movements</span>
+              <strong class="history-stat-value" id="history-total-movements">0</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="history-filters-card">
+        <div class="history-filter-header">
+          <div class="history-filter-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+          </div>
+          <h3>Filters</h3>
+        </div>
+        <div class="history-filter-content">
+          <div class="history-filter-group">
+            <label for="history-category-filter" class="history-filter-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                <path d="M2 17l10 5 10-5"></path>
+                <path d="M2 12l10 5 10-5"></path>
+              </svg>
+              Filter by Category
+            </label>
+            <select id="history-category-filter" class="history-filter-select">
             <option value="">All Categories</option>
           </select>
+          </div>
         </div>
       </div>
       
-      <div class="card-table-wrapper">
-        <table id="product-history-table" class="card-table">
+      <div class="history-table-card">
+        <div class="history-table-header">
+          <div class="history-table-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+          </div>
+          <h2>Inventory Movements</h2>
+        </div>
+        <div class="history-table-wrapper">
+          <table id="product-history-table" class="history-table">
           <thead>
             <tr>
-              <th>Date/Time</th>
-              <th>Product</th>
-              <th>Category</th>
-              <th>Reason</th>
-              <th style="text-align:center;">Quantity Change</th>
-              <th>Reference</th>
-              <th>User</th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  Date/Time
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                  </svg>
+                  Product
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                    <path d="M2 17l10 5 10-5"></path>
+                    <path d="M2 12l10 5 10-5"></path>
+                  </svg>
+                  Category
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                  </svg>
+                  Reason
+                </th>
+                <th style="text-align:center;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <polyline points="19 12 12 19 5 12"></polyline>
+                  </svg>
+                  Quantity Change
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                  </svg>
+                  Reference
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                  User
+                </th>
             </tr>
           </thead>
           <tbody id="product-history-table-body">
             <tr>
-              <td colspan="7" style="padding: 20px; text-align: center; color: #6b7280;">Loading history...</td>
+                <td colspan="7" class="history-loading">
+                  <div class="history-loading-content">
+                    <svg class="history-loading-spinner" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="12" y1="2" x2="12" y2="6"></line>
+                      <line x1="12" y1="18" x2="12" y2="22"></line>
+                      <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+                      <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+                      <line x1="2" y1="12" x2="6" y2="12"></line>
+                      <line x1="18" y1="12" x2="22" y2="12"></line>
+                      <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+                      <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+                    </svg>
+                    <span>Loading history...</span>
+                  </div>
+                </td>
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
     </section>
 
@@ -586,41 +1100,148 @@
 
 
     <!-- Account Management -->
-    <section id="account-management" class="section">
+    <section id="account-management" class="section account-management-enhanced">
+      <div class="account-header-enhanced">
+        <div>
       <h1>Account Management</h1>
-
-      <h2>Account Actions</h2>
-      <div class="account-actions">
-        <button id="switch-admin-btn" class="btn">Switch Admin Account</button>
-        <button id="signup-new-btn" class="btn">Sign Up New Admin/Staff</button>
+          <p class="account-subtitle">Manage user accounts, roles, and permissions</p>
+        </div>
+        <div class="account-stats-cards">
+          <div class="account-stat-card">
+            <div class="account-stat-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <div class="account-stat-content">
+              <span class="account-stat-label">Total Users</span>
+              <strong class="account-stat-value" id="account-total-users">0</strong>
+            </div>
+          </div>
+          <div class="account-stat-card">
+            <div class="account-stat-icon" style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); color: #2563eb;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                <path d="M2 17l10 5 10-5"></path>
+                <path d="M2 12l10 5 10-5"></path>
+              </svg>
+            </div>
+            <div class="account-stat-content">
+              <span class="account-stat-label">Active Roles</span>
+              <strong class="account-stat-value" id="account-active-roles">0</strong>
+            </div>
+          </div>
+        </div>
       </div>
 
+      <div class="account-section-card">
+        <div class="account-section-header">
+          <div class="account-section-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="8.5" cy="7" r="4"></circle>
+              <line x1="20" y1="8" x2="20" y2="14"></line>
+              <line x1="23" y1="11" x2="17" y2="11"></line>
+            </svg>
+          </div>
+      <h2>Account Actions</h2>
+        </div>
+      <div class="account-actions">
+          <button id="switch-admin-btn" class="btn account-action-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            Switch Admin Account
+          </button>
+          <button id="signup-new-btn" class="btn account-action-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Sign Up New Admin/Staff
+          </button>
+        </div>
+      </div>
+
+      <div class="account-section-card">
+        <div class="account-section-header">
+          <div class="account-section-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+            </svg>
+          </div>
       <h2>Admin Account Management</h2>
-      <div id="admin-management" class="admin-only">
-        <table>
+        </div>
+        <div id="admin-management" class="admin-only account-table-wrapper">
+          <table class="account-table">
           <thead>
             <tr>
-              <th>Username</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>Last Active</th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                  Username
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                    <path d="M2 17l10 5 10-5"></path>
+                    <path d="M2 12l10 5 10-5"></path>
+                  </svg>
+                  Role
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  Status
+                </th>
+                <th>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px; vertical-align: middle;">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  Last Active
+                </th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody id="admin-users-table">
             <tr>
-              <td colspan="5" class="text-muted">Loading accounts…</td>
+                <td colspan="5" class="text-muted account-loading">Loading accounts…</td>
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
 
+      <div class="account-section-card">
+        <div class="account-section-header">
+          <div class="account-section-icon" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: #f59e0b;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
       <h2>Roles & Permissions</h2>
+        </div>
       <div id="roles-permissions" class="admin-only">
-        <div class="cards">
+          <div class="roles-cards-container">
+            <div class="cards" id="roles-cards">
+            </div>
         </div>
 
-        <table>
+          <div class="permissions-table-wrapper">
+            <table class="account-table permissions-table">
           <thead>
             <tr>
               <th>User</th>
@@ -635,108 +1256,351 @@
           </thead>
           <tbody id="roles-matrix-body">
             <tr>
-              <td colspan="8" class="text-muted">Loading role matrix…</td>
+                  <td colspan="8" class="text-muted account-loading">Loading role matrix…</td>
             </tr>
           </tbody>
         </table>
+          </div>
 
+          <div class="activity-section">
+            <div class="activity-header">
+              <div class="activity-header-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+              </div>
         <h3>Recent Activity</h3>
-        <div class="activity-log">
-          <div class="activity-item">
+            </div>
+            <div class="activity-log activity-log-enhanced">
+              <div class="activity-item activity-item-enhanced">
+                <div class="activity-time-wrapper">
             <span class="activity-time">2 hours ago</span>
+                </div>
+                <div class="activity-content">
             <span class="activity-user">Admin 2</span>
             <span class="activity-action">Updated product quantity for Widget A</span>
           </div>
-          <div class="activity-item">
+              </div>
+              <div class="activity-item activity-item-enhanced">
+                <div class="activity-time-wrapper">
             <span class="activity-time">4 hours ago</span>
+                </div>
+                <div class="activity-content">
             <span class="activity-user">Staff 1</span>
             <span class="activity-action">Modified retail price for Product B</span>
           </div>
-          <div class="activity-item">
+              </div>
+              <div class="activity-item activity-item-enhanced">
+                <div class="activity-time-wrapper">
             <span class="activity-time">1 day ago</span>
+                </div>
+                <div class="activity-content">
             <span class="activity-user">Admin 1</span>
             <span class="activity-action">Added new product to inventory</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- New Account Signup Form -->
-      <div id="signup-form" class="signup-form" style="display: none;">
-        <h3>Create New Admin/Staff Account</h3>
-        <form id="new-account-form">
-          <div class="form-group">
-            <label for="new-username">Username:</label>
-            <input type="text" id="new-username" required>
+      <!-- New Account Signup Form (modal overlay) -->
+      <div id="signup-form-overlay" class="signup-overlay" style="display: none;">
+        <div class="signup-form signup-form-enhanced">
+          <div class="signup-form-header">
+            <div class="signup-form-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </div>
+            <h3>Create New Admin/Staff Account</h3>
+            <p class="signup-form-subtitle">Fill in the details to create a new account</p>
           </div>
-          <div class="form-group">
-            <label for="new-email">Email:</label>
-            <input type="email" id="new-email" required>
+          <form id="new-account-form" class="signup-form-body">
+          <div class="form-grid">
+            <div class="form-group signup-form-group">
+              <label for="new-username" class="signup-form-label">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                Username
+              </label>
+              <input type="text" id="new-username" class="signup-form-input" required>
           </div>
-          <div class="form-group">
-            <label for="new-role">Role:</label>
-            <select id="new-role" required>
+            <div class="form-group signup-form-group">
+              <label for="new-email" class="signup-form-label">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                  <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+                Email
+              </label>
+              <input type="email" id="new-email" class="signup-form-input" required>
+            </div>
+            <div class="form-group signup-form-group">
+              <label for="new-role" class="signup-form-label">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                  <path d="M2 17l10 5 10-5"></path>
+                  <path d="M2 12l10 5 10-5"></path>
+                </svg>
+                Role
+              </label>
+              <select id="new-role" class="signup-form-input" required>
               <option value="admin">Admin</option>
               <option value="manager">Manager</option>
               <option value="regularUser">Regular User</option>
             </select>
           </div>
-          <div class="form-group">
-            <label for="new-password">Password:</label>
-            <input type="password" id="new-password" required>
           </div>
-          <div class="form-group">
-            <label for="confirm-password">Confirm Password:</label>
-            <input type="password" id="confirm-password" required>
+          <div class="form-grid">
+            <div class="form-group signup-form-group">
+              <label for="new-password" class="signup-form-label">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                Password
+              </label>
+              <div class="password-input-wrapper">
+                <input type="password" id="new-password" class="signup-form-input" required>
+                <button type="button" class="password-toggle" aria-label="Show password">👁</button>
+              </div>
           </div>
-          <div class="form-actions">
-            <button type="submit" class="btn">Create Account</button>
-            <button type="button" id="cancel-signup" class="btn btn-secondary">Cancel</button>
+            <div class="form-group signup-form-group">
+              <label for="confirm-password" class="signup-form-label">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                Confirm Password
+              </label>
+              <div class="password-input-wrapper">
+                <input type="password" id="confirm-password" class="signup-form-input" required>
+                <button type="button" class="password-toggle" aria-label="Show password">👁</button>
+              </div>
+            </div>
           </div>
-        </form>
+          <div class="form-actions signup-form-actions">
+            <button type="submit" class="btn signup-submit-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right: 8px;">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              Create Account
+            </button>
+            <button type="button" id="cancel-signup" class="btn btn-secondary signup-cancel-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right: 8px;">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+              Cancel
+            </button>
+          </div>
+          </form>
+        </div>
       </div>
     </section>
 
-    <section id="admin-profile" class="section">
+    <section id="admin-profile" class="section profile-section-enhanced">
+      <div class="profile-header-enhanced">
       <h1>Admin Profile</h1>
+        <p class="profile-subtitle">Manage your account settings and preferences</p>
+      </div>
       <div class="profile-grid">
-        <div class="profile-card">
+        <div class="profile-card profile-overview-card">
+          <div class="profile-card-header">
+            <div class="profile-card-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </div>
           <h2>Account Overview</h2>
-          <ul class="profile-details">
-            <li><span>Full Name</span><strong id="profile-summary-name">—</strong></li>
-            <li><span>Email</span><strong id="profile-summary-email">—</strong></li>
-            <li><span>Role</span><strong id="profile-summary-role">—</strong></li>
-            <li><span>Phone</span><strong id="profile-summary-phone">—</strong></li>
-            <li><span>Last Login</span><strong id="profile-summary-last-login">—</strong></li>
-          </ul>
+            </div>
+          <div class="profile-picture-section">
+            <div class="profile-picture-wrapper">
+              <div class="profile-picture-container">
+                <div class="profile-picture-border"></div>
+                <img id="profile-picture-preview" src="https://via.placeholder.com/150?text=No+Photo" alt="Profile Picture" class="profile-picture">
+                <div class="profile-picture-overlay">
+                  <label for="profile-picture-input" class="profile-picture-upload-btn">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="17 8 12 3 7 8"></polyline>
+                      <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span>Change Photo</span>
+                  </label>
+                  <input type="file" id="profile-picture-input" accept="image/*" style="display: none;">
+            </div>
+          </div>
         </div>
-        <div class="profile-card">
-          <h2>Edit Details & Preferences</h2>
-          <form id="admin-profile-form">
+            <p class="profile-picture-hint">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: inline-block; vertical-align: middle; margin-right: 6px;">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+              Click to upload your profile picture
+            </p>
+                  </div>
+          <div class="profile-details-enhanced">
+            <div class="profile-detail-item">
+              <div class="profile-detail-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                  </div>
+              <div class="profile-detail-content">
+                <span class="profile-detail-label">Full Name</span>
+                <strong id="profile-summary-name" class="profile-detail-value">—</strong>
+                </div>
+              </div>
+            <div class="profile-detail-item">
+              <div class="profile-detail-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                  <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+              </div>
+              <div class="profile-detail-content">
+                <span class="profile-detail-label">Email</span>
+                <strong id="profile-summary-email" class="profile-detail-value">—</strong>
+              </div>
+              </div>
+            <div class="profile-detail-item">
+              <div class="profile-detail-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                  <path d="M2 17l10 5 10-5"></path>
+                  <path d="M2 12l10 5 10-5"></path>
+                </svg>
+            </div>
+              <div class="profile-detail-content">
+                <span class="profile-detail-label">Role</span>
+                <strong id="profile-summary-role" class="profile-detail-value profile-role-badge">—</strong>
+            </div>
+            </div>
+            <div class="profile-detail-item">
+              <div class="profile-detail-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+              </div>
+              <div class="profile-detail-content">
+                <span class="profile-detail-label">Phone</span>
+                <strong id="profile-summary-phone" class="profile-detail-value">—</strong>
+              </div>
+            </div>
+            <div class="profile-detail-item">
+              <div class="profile-detail-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </div>
+              <div class="profile-detail-content">
+                <span class="profile-detail-label">Last Login</span>
+                <strong id="profile-summary-last-login" class="profile-detail-value">—</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="profile-card profile-edit-card">
+          <div class="profile-card-header">
+            <div class="profile-card-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              </svg>
+            </div>
+            <h2>Edit Details & Preferences</h2>
+          </div>
+          <form id="admin-profile-form" class="profile-form-enhanced">
             <div class="form-grid">
-              <div class="form-group">
-                <label for="profile-name">Full Name</label>
-                <input type="text" id="profile-name" required>
+              <div class="form-group profile-form-group">
+                <label for="profile-name" class="profile-form-label">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                  Full Name
+                </label>
+                <input type="text" id="profile-name" class="profile-form-input" required>
               </div>
-              <div class="form-group">
-                <label for="profile-email">Email</label>
-                <input type="email" id="profile-email" disabled>
+              <div class="form-group profile-form-group">
+                <label for="profile-email" class="profile-form-label">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                    <polyline points="22,6 12,13 2,6"></polyline>
+                  </svg>
+                  Email
+                </label>
+                <input type="email" id="profile-email" class="profile-form-input" disabled>
               </div>
-              <div class="form-group">
-                <label for="profile-phone">Phone</label>
-                  <input type="tel" id="profile-phone" placeholder="+82 10-1234-5678">
+              <div class="form-group profile-form-group">
+                <label for="profile-phone" class="profile-form-label">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                  </svg>
+                  Phone
+                </label>
+                <input type="tel" id="profile-phone" class="profile-form-input" placeholder="+82 10-1234-5678">
               </div>
             </div>
-            <div class="form-group">
-              <label for="profile-new-password">New Password <span style="color: #6b7280; font-weight: normal;">(optional)</span></label>
-              <input type="password" id="profile-new-password" placeholder="Enter new password">
+            <div class="profile-password-section">
+              <div class="profile-section-divider">
+                <span>Password Settings</span>
+              </div>
+              <div class="form-group profile-form-group">
+                <label for="profile-new-password" class="profile-form-label">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                  New Password
+                  <span class="profile-optional-badge">(optional)</span>
+                </label>
+                <div class="password-input-wrapper">
+                  <input type="password" id="profile-new-password" class="profile-form-input" placeholder="Enter new password">
+                  <button type="button" class="password-toggle" aria-label="Show password">👁</button>
+                </div>
+              </div>
+              <div class="form-group profile-form-group">
+                <label for="profile-confirm-password" class="profile-form-label">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                  Confirm New Password
+                  <span class="profile-optional-badge">(optional)</span>
+                </label>
+                <div class="password-input-wrapper">
+                  <input type="password" id="profile-confirm-password" class="profile-form-input" placeholder="Confirm new password">
+                  <button type="button" class="password-toggle" aria-label="Show password">👁</button>
+                </div>
+              </div>
             </div>
-            <div class="form-group">
-              <label for="profile-confirm-password">Confirm New Password <span style="color: #6b7280; font-weight: normal;">(optional)</span></label>
-              <input type="password" id="profile-confirm-password" placeholder="Confirm new password">
-            </div>
-            <div class="form-actions">
-              <button type="submit" class="btn">Save Changes</button>
-              <button type="reset" class="btn btn-secondary" id="profile-reset-btn">Reset</button>
+            <div class="form-actions profile-form-actions">
+              <button type="submit" class="btn profile-save-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right: 8px;">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                  <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                  <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                Save Changes
+              </button>
+              <button type="reset" class="btn btn-secondary profile-reset-btn" id="profile-reset-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right: 8px;">
+                  <polyline points="1 4 1 10 7 10"></polyline>
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
+                Reset
+              </button>
             </div>
           </form>
         </div>
@@ -779,6 +1643,14 @@
       var hasUnsavedInventoryChanges = false;
       var API_BASE_URL = (window.APP_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
       var DEFAULT_PRODUCT_IMAGE = 'https://via.placeholder.com/70?text=No+Image';
+      
+      // Allowed categories - only these 4 categories are allowed (define early to avoid scope issues)
+      var ALLOWED_CATEGORIES = [
+        'Home & Furniture',
+        'Kitchenware & Tableware',
+        'Electronics & Appliances',
+        'Fashion & Accessories (Ukay-Ukay)'
+      ];
 
       function resolveProductImage(rawImageValue) {
         if (rawImageValue === null || rawImageValue === undefined) {
@@ -816,6 +1688,45 @@
         var product = getProductById(productId);
         return product ? product.stock : 0;
       }
+
+      // ==================== PASSWORD VISIBILITY TOGGLES ====================
+      function enhancePasswordField(input) {
+        if (!input || input.dataset.hasToggle === '1') return;
+        var parent = input.parentNode;
+        var toggle;
+
+        if (parent && parent.classList && parent.classList.contains('password-input-wrapper')) {
+          // Wrapper & icon already exist in markup - just wire up the behavior
+          toggle = parent.querySelector('.password-toggle');
+          if (!toggle) return;
+        } else {
+          // Create wrapper and icon dynamically
+          var wrapper = document.createElement('div');
+          wrapper.className = 'password-input-wrapper';
+          parent.insertBefore(wrapper, input);
+          wrapper.appendChild(input);
+          toggle = document.createElement('button');
+          toggle.type = 'button';
+          toggle.className = 'password-toggle';
+          toggle.setAttribute('aria-label', 'Show password');
+          toggle.textContent = '👁';
+          wrapper.appendChild(toggle);
+        }
+
+        toggle.addEventListener('click', function(){
+          var isPassword = input.type === 'password';
+          input.type = isPassword ? 'text' : 'password';
+          toggle.classList.toggle('visible', !isPassword);
+          toggle.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+        });
+        input.dataset.hasToggle = '1';
+      }
+
+      // Enhance all password fields on the page
+      (function initPasswordToggles(){
+        var passwordInputs = document.querySelectorAll('input[type="password"]');
+        passwordInputs.forEach(enhancePasswordField);
+      })();
 
       function updateUnsavedState() {
         hasUnsavedInventoryChanges = Object.keys(pendingStockChanges).length > 0;
@@ -956,13 +1867,56 @@
               };
             });
 
-            localStorage.setItem('products', JSON.stringify(products));
+            // Store products in localStorage but remove base64 images to prevent quota issues
+            var productsForStorage = products.map(function(p) {
+              var productCopy = Object.assign({}, p);
+              // Remove base64 image data - only keep URLs/paths
+              if (productCopy.image && productCopy.image.startsWith('data:image')) {
+                // If it's a base64 image, replace with placeholder or null
+                productCopy.image = null; // Will be resolved by resolveProductImage on load
+              }
+              return productCopy;
+            });
+            
+            try {
+              localStorage.setItem('products', JSON.stringify(productsForStorage));
+            } catch (e) {
+              if (e.name === 'QuotaExceededError') {
+                console.warn('⚠️ localStorage quota exceeded, clearing old data');
+                // Clear localStorage and try again with just essential data
+                localStorage.removeItem('products');
+                // Store minimal data only
+                var minimalProducts = products.map(function(p) {
+                  return {
+                    id: p.id,
+                    name: p.name,
+                    brand: p.brand,
+                    category: p.category,
+                    price: p.price,
+                    stock: p.stock
+                  };
+                });
+                try {
+                  localStorage.setItem('products', JSON.stringify(minimalProducts));
+                } catch (e2) {
+                  console.error('Still cannot store in localStorage:', e2);
+                  // Continue without localStorage - data will be loaded from server
+                }
+              } else {
+                throw e;
+              }
+            }
+            
             pendingStockChanges = {};
             updateUnsavedState();
             populateCategoryFilter(); // Inventory filter
             populateHistoryCategoryFilter(); // Product history filter
             populateBrandAndCategoryComboboxes(); // Update comboboxes with new data
+            
+            // Always render inventory - it handles empty arrays gracefully
+            console.log('Rendering inventory with', products.length, 'products');
             renderInventory();
+            updateInventoryStats();
             updateLowStockAlerts();
             renderSalesEntryGrid();
           })
@@ -973,7 +1927,7 @@
           });
       }
       
-      // Populate category filter dropdown - based on categories from created products
+      // Populate category filter dropdown - only show the 4 allowed categories
       function populateCategoryFilter() {
         console.log('🔍 populateCategoryFilter() called');
         var categoryFilter = document.getElementById('product-category-filter');
@@ -992,58 +1946,36 @@
           return;
         }
         
-        console.log('✅ Category filter element found, products array length:', products.length);
-        
-        // Extract unique categories from products (from created products)
-        var categories = new Set();
-        products.forEach(function(product, index) {
-          // Check multiple possible category field names
-          var category = product.category || product.category_name || product.categoryName;
-          console.log('Product', index, ':', {
-            id: product.id,
-            name: product.name,
-            category: category,
-            category_name: product.category_name,
-            categoryName: product.categoryName,
-            allKeys: Object.keys(product)
-          });
-          if (category && String(category).trim() && String(category).trim() !== 'Uncategorized') {
-            categories.add(String(category).trim());
-            console.log('✅ Found category:', category);
-          }
-        });
-        
-        console.log('📋 Extracted categories:', Array.from(categories));
+        // Ensure ALLOWED_CATEGORIES is defined
+        if (typeof ALLOWED_CATEGORIES === 'undefined') {
+          console.error('❌ ALLOWED_CATEGORIES is not defined!');
+          return;
+        }
         
         // Save current selection
         var currentValue = categoryFilter.value;
         
-        // Clear and rebuild options
+        // Clear and rebuild options with only allowed categories
         categoryFilter.innerHTML = '<option value="">All Categories</option>';
         
-        // Add categories from products, sorted alphabetically
-        Array.from(categories).sort().forEach(function(category) {
-          var option = document.createElement('option');
-          option.value = category;
-          option.textContent = category;
-          categoryFilter.appendChild(option);
-          console.log('➕ Added category option:', category);
-        });
+        // Add only the 4 allowed categories
+        if (Array.isArray(ALLOWED_CATEGORIES)) {
+          ALLOWED_CATEGORIES.forEach(function(category) {
+            var option = document.createElement('option');
+            option.value = category;
+            option.textContent = category;
+            categoryFilter.appendChild(option);
+          });
+        } else {
+          console.error('❌ ALLOWED_CATEGORIES is not an array!');
+        }
         
-        // Restore selection if it still exists
-        if (currentValue && Array.from(categories).includes(currentValue)) {
+        // Restore selection if it still exists and is allowed
+        if (currentValue && Array.isArray(ALLOWED_CATEGORIES) && ALLOWED_CATEGORIES.includes(currentValue)) {
           categoryFilter.value = currentValue;
         }
         
-        console.log('✅ Category filter dropdown updated with', categories.size, 'categories from products');
-        
-        // If no categories found, log a warning with more details
-        if (categories.size === 0) {
-          console.warn('⚠️ No categories found in products array.');
-          console.warn('⚠️ Sample products:', products.slice(0, 3).map(function(p) {
-            return { id: p.id, name: p.name, category: p.category, category_name: p.category_name };
-          }));
-        }
+        console.log('✅ Category filter dropdown updated with allowed categories');
       }
       
       // Populate brand and category comboboxes (datalists)
@@ -1149,17 +2081,36 @@
         var customersNav = document.querySelector('a[href="#customers"]');
         var addProductBtn = document.getElementById('add-product-btn');
 
-        var canViewInventory = !(permissions.inventory && permissions.inventory.view === false);
-        canEditInventory = !!(permissions.inventory && permissions.inventory.edit);
-        var canViewSales = !!(permissions.sales && permissions.sales.view);
-        var canViewCustomers = !!(permissions.customers && permissions.customers.view);
-        var canManageAccounts = !!(permissions.accounts && permissions.accounts.manage);
+        // Super admin always has full access
+        var isSuperAdmin = currentUser && currentUser.role === 'superAdmin';
+        
+        // Debug logging
+        if (!isSuperAdmin) {
+          console.log('🔍 Permission check - User role:', currentUser ? currentUser.role : 'unknown');
+          console.log('🔍 Permission check - Permissions:', permissions);
+          console.log('🔍 Permission check - Inventory permissions:', permissions.inventory);
+        }
+        
+        // Check permissions with fallback for superAdmin
+        var canViewInventory = isSuperAdmin || !(permissions.inventory && permissions.inventory.view === false);
+        canEditInventory = isSuperAdmin || !!(permissions.inventory && permissions.inventory.edit);
+        var canViewSales = isSuperAdmin || !!(permissions.sales && permissions.sales.view);
+        var canViewCustomers = isSuperAdmin || !!(permissions.customers && permissions.customers.view);
+        var canManageAccounts = isSuperAdmin || !!(permissions.accounts && permissions.accounts.manage);
+        
+        console.log('✅ Access check - canViewInventory:', canViewInventory, '(isSuperAdmin:', isSuperAdmin, ')');
 
         if (inventorySection && inventoryRestricted) {
           inventoryRestricted.hidden = canViewInventory;
-          inventorySection.querySelectorAll('.inventory-actions, .cards, table, #low-stock-section, #low-stock-alert-banner').forEach(function(el){
+          // Don't hide the add product button - let it be visible but check permissions on click
+          inventorySection.querySelectorAll('.cards, table, #low-stock-section, #low-stock-alert-banner').forEach(function(el){
             el.style.display = canViewInventory ? '' : 'none';
           });
+          // Keep inventory-actions visible (contains the Add Product button)
+          var inventoryActions = inventorySection.querySelector('.inventory-actions');
+          if (inventoryActions) {
+            inventoryActions.style.display = '';
+          }
         }
 
         if (salesSection) {
@@ -1194,10 +2145,15 @@
         // Allow add product button to work - permissions check happens on form submission
         // Don't disable the button, just check permissions when submitting
         if (addProductBtn) {
-          // Only disable if explicitly denied, not if permission is undefined
-          var isExplicitlyDenied = permissions.inventory && permissions.inventory.edit === false;
+          // Only disable if explicitly denied (and not superAdmin), not if permission is undefined
+          var isExplicitlyDenied = !isSuperAdmin && permissions.inventory && permissions.inventory.edit === false;
           addProductBtn.disabled = isExplicitlyDenied;
           addProductBtn.classList.toggle('disabled', isExplicitlyDenied);
+          // Ensure button is visible and enabled for superAdmin
+          if (isSuperAdmin) {
+            addProductBtn.disabled = false;
+            addProductBtn.classList.remove('disabled');
+          }
         }
       }
 
@@ -1463,12 +2419,21 @@
       // Render inventory table
       function renderInventory(){
         var tbody = document.getElementById('inventory-table-body');
-        if (!tbody) return;
+        if (!tbody) {
+          console.warn('⚠️ Inventory table body not found');
+          return;
+        }
 
+        console.log('🔍 renderInventory called - Total products:', products.length);
         filteredProducts = getFilteredProducts();
+        console.log('🔍 Filtered products:', filteredProducts.length, 'Search:', currentSearchTerm, 'Category:', currentCategoryFilter);
         
         if (filteredProducts.length === 0){
-          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#6b7280;">No products found</td></tr>';
+          if (products.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#6b7280;">No products found. Add a product to get started!</td></tr>';
+          } else {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#6b7280;">No products match your filters. Try clearing the search or category filter.</td></tr>';
+          }
           return;
         }
 
@@ -1522,9 +2487,12 @@
             <td style="width: 120px; padding: 12px; vertical-align: middle; text-align: center;"><span class="badge ${stockMeta.className}" data-stock-status>${stockMeta.label}</span></td>
             <td style="width: 120px; padding: 12px; vertical-align: middle; text-align: center; font-weight: 600; color: #dc2626;">₱${product.price}</td>
             <td style="width: 120px; padding: 12px; vertical-align: middle; text-align: center; font-weight: 600; color: #059669;">${wholesalePrice !== null && wholesalePrice !== undefined ? '₱' + parseFloat(wholesalePrice).toFixed(2) : '—'}</td>
-            <td style="width: 150px; padding: 12px; vertical-align: middle; text-align: center;">
-              <button class="btn-small btn-success${saveBtnDirtyClass}" data-save-product="${product.id}" onclick="saveProductChanges('${product.id}')" ${stepperDisabled} ${saveBtnDisabledAttr} style="margin-top: 4px; margin-right: 4px;">💾 Save</button>
-              <button class="btn-small btn-secondary" onclick="openEditProductModal('${product.id}')" style="margin-top: 4px;">✏️ Edit</button>
+            <td style="width: 180px; padding: 12px; vertical-align: middle; text-align: center;">
+              <div style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap;">
+                <button class="btn-small btn-success${saveBtnDirtyClass}" data-save-product="${product.id}" onclick="saveProductChanges('${product.id}')" ${stepperDisabled} ${saveBtnDisabledAttr} style="margin-top: 4px;">💾 Save</button>
+                <button class="btn-small btn-secondary" onclick="openEditProductModal('${product.id}')" style="margin-top: 4px;">✏️ Edit</button>
+                <button class="btn-small btn-danger" onclick="deleteProduct('${product.id}', '${product.name.replace(/'/g, "\\'")}')" ${stepperDisabled} style="margin-top: 4px;">🗑️ Delete</button>
+              </div>
             </td>
           `;
           tbody.appendChild(row);
@@ -1555,6 +2523,77 @@
         }
       }
 
+      // Delete product function
+      window.deleteProduct = function(productId, productName) {
+        // Check permissions (superAdmin bypass)
+        var isSuperAdmin = currentUser && currentUser.role === 'superAdmin';
+        var canEdit = isSuperAdmin || !!(permissions.inventory && permissions.inventory.edit);
+        if (!isSuperAdmin && permissions.inventory && permissions.inventory.edit === false) {
+          alert('You do not have permission to delete products.');
+          return;
+        }
+        
+        // Confirm deletion
+        var confirmed = confirm('⚠️ WARNING: Are you sure you want to delete "' + productName + '"?\n\nThis action cannot be undone!\n\nClick OK to delete, or Cancel to abort.');
+        if (!confirmed) {
+          return;
+        }
+        
+        // Extract numeric ID if format is 'p123'
+        var numericId = productId.toString().startsWith('p') ? productId.toString().substring(1) : productId;
+        
+        // Delete from server
+        fetch(API_BASE_URL + '/api/products/' + numericId, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' }
+        })
+        .then(function(response) {
+          return response.json();
+        })
+        .then(function(data) {
+          if (data.success) {
+            // Remove from local products array
+            products = products.filter(function(p) {
+              return p.id !== productId;
+            });
+            
+            // Update localStorage (without base64 images)
+            try {
+              var productsForStorage = products.map(function(p) {
+                var productCopy = Object.assign({}, p);
+                if (productCopy.image && productCopy.image.startsWith('data:image')) {
+                  productCopy.image = null;
+                }
+                return productCopy;
+              });
+              localStorage.setItem('products', JSON.stringify(productsForStorage));
+            } catch (e) {
+              if (e.name === 'QuotaExceededError') {
+                console.warn('⚠️ localStorage quota exceeded, skipping storage');
+                localStorage.removeItem('products');
+              }
+            }
+            
+            // Remove from originalProductStock tracking
+            delete originalProductStock[productId];
+            delete pendingStockChanges[productId];
+            
+            // Refresh inventory display
+            renderInventory();
+            updateInventoryStats();
+            updateLowStockAlerts();
+            
+            alert('✅ Product "' + productName + '" deleted successfully!');
+          } else {
+            throw new Error(data.error || 'Failed to delete product');
+          }
+        })
+        .catch(function(error) {
+          console.error('Error deleting product:', error);
+          alert('❌ Error deleting product: ' + (error.message || 'Unknown error'));
+        });
+      };
+      
       // Update product quantity
       window.updateQuantity = function(productId, change){
         if (!canEditInventory) {
@@ -1754,7 +2793,22 @@
           delete pendingStockChanges[productId];
           syncRowDirtyState(productId);
           updateUnsavedState();
-          localStorage.setItem('products', JSON.stringify(products));
+          // Update localStorage (without base64 images)
+          try {
+            var productsForStorage = products.map(function(p) {
+              var productCopy = Object.assign({}, p);
+              if (productCopy.image && productCopy.image.startsWith('data:image')) {
+                productCopy.image = null;
+              }
+              return productCopy;
+            });
+            localStorage.setItem('products', JSON.stringify(productsForStorage));
+          } catch (e) {
+            if (e.name === 'QuotaExceededError') {
+              console.warn('⚠️ localStorage quota exceeded, skipping storage');
+              localStorage.removeItem('products');
+            }
+          }
           
           // Refresh inventory and history
           renderInventory();
@@ -1948,6 +3002,22 @@
         if (summaryPhone) summaryPhone.textContent = currentUser.phone || '—';
         if (summaryLastLogin) summaryLastLogin.textContent = adminSession.issuedAt ? new Date(adminSession.issuedAt).toLocaleString() : 'Just now';
 
+        // Update profile picture
+        var profilePicturePreview = document.getElementById('profile-picture-preview');
+        var logoutUserAvatar = document.getElementById('logout-user-avatar-img');
+        var profilePictureUrl = currentUser.profile_picture || currentUser.avatar || null;
+        var defaultPicture = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(currentUser.name || 'User') + '&size=150&background=3b82f6&color=fff';
+        var pictureUrl = profilePictureUrl ? (profilePictureUrl.startsWith('http') ? profilePictureUrl : API_BASE_URL + '/' + profilePictureUrl.replace(/^\/+/, '')) : defaultPicture;
+        
+        if (profilePicturePreview) {
+          profilePicturePreview.src = pictureUrl;
+        }
+        if (logoutUserAvatar) {
+          // Use 64px for the enhanced logout modal avatar
+          var avatarUrl = profilePictureUrl ? pictureUrl : pictureUrl.replace('size=150', 'size=64');
+          logoutUserAvatar.src = avatarUrl;
+        }
+
         var profileNameInput = document.getElementById('profile-name');
         var profileEmailInput = document.getElementById('profile-email');
         var profilePhoneInput = document.getElementById('profile-phone');
@@ -1960,6 +3030,87 @@
         // Clear password fields
         if (profileNewPassword) profileNewPassword.value = '';
         if (profileConfirmPassword) profileConfirmPassword.value = '';
+      }
+
+      // Profile Picture Upload Handler
+      var profilePictureInput = document.getElementById('profile-picture-input');
+      var profilePicturePreview = document.getElementById('profile-picture-preview');
+      
+      if (profilePictureInput) {
+        profilePictureInput.addEventListener('change', function(e) {
+          var file = e.target.files[0];
+          if (!file) return;
+          
+          // Validate file type
+          if (!file.type.startsWith('image/')) {
+            alert('Please select an image file.');
+            return;
+          }
+          
+          // Validate file size (max 5MB)
+          if (file.size > 5 * 1024 * 1024) {
+            alert('Image size must be less than 5MB.');
+            return;
+          }
+          
+          // Show preview
+          var reader = new FileReader();
+          reader.onload = function(e) {
+            if (profilePicturePreview) {
+              profilePicturePreview.src = e.target.result;
+            }
+          };
+          reader.readAsDataURL(file);
+          
+          // Upload to server
+          var formData = new FormData();
+          formData.append('profile_picture', file);
+          formData.append('user_id', currentUser.id);
+          
+          fetch(API_BASE_URL + '/api/users/profile-picture', {
+            method: 'POST',
+            body: formData
+          })
+          .then(function(response) {
+            if (!response.ok) {
+              return response.json().then(function(err) {
+                throw new Error(err.error || 'Failed to upload profile picture');
+              });
+            }
+            return response.json();
+          })
+          .then(function(result) {
+            // Update current user object
+            if (result.profile_picture) {
+              currentUser.profile_picture = result.profile_picture;
+              currentUser.avatar = result.profile_picture; // Also update avatar field for compatibility
+              adminSession.user = currentUser;
+              if (window.AdminContext) window.AdminContext.user = currentUser;
+              
+              // Update in auth storage
+              try {
+                auth.updateUserProfile(currentUser.id, { profile_picture: result.profile_picture, avatar: result.profile_picture });
+              } catch (err) {
+                console.warn('Could not update profile picture in auth storage:', err);
+              }
+              
+              // Update logout modal avatar
+              var logoutUserAvatar = document.getElementById('logout-user-avatar-img');
+              if (logoutUserAvatar) {
+                var pictureUrl = result.profile_picture.startsWith('http') ? result.profile_picture : API_BASE_URL + '/' + result.profile_picture.replace(/^\/+/, '');
+                logoutUserAvatar.src = pictureUrl;
+              }
+              
+              alert('Profile picture updated successfully!');
+            }
+          })
+          .catch(function(error) {
+            console.error('Error uploading profile picture:', error);
+            alert('Failed to upload profile picture: ' + error.message);
+            // Revert preview
+            populateProfileSection();
+          });
+        });
       }
 
       function gateProfileForm(){
@@ -2553,6 +3704,10 @@
       var manualSaleProductLabel = document.getElementById('manual-sale-product-label');
       var manualSaleQuantityInput = document.getElementById('manual-sale-quantity');
       var manualSalePriceInput = document.getElementById('manual-sale-price');
+      var manualSalePriceInfo = document.getElementById('manual-sale-price-info');
+      var priceTypeRetail = document.getElementById('price-type-retail');
+      var priceTypeWholesale = document.getElementById('price-type-wholesale');
+      var currentProductData = null; // Store current product data for price switching
       var manualSaleStockLabel = document.getElementById('manual-sale-stock-info');
       var manualSaleTotalEl = document.getElementById('manual-sale-total');
       var manualSaleAmountPaidInput = document.getElementById('manual-sale-amount-paid');
@@ -2576,7 +3731,28 @@
         manualSaleProductIdInput.value = product.id;
         manualSaleProductLabel.textContent = product.name + (product.brand ? ' • ' + product.brand : '');
         manualSaleQuantityInput.value = 1;
-        manualSalePriceInput.value = product.price || 0;
+        
+        // Store product data for price switching
+        var retailPrice = parseFloat(product.price || product.retail_price || 0);
+        var wholesalePrice = parseFloat(product.wholesalePrice || product.wholesale_price || 0);
+        
+        // Calculate wholesale if not set (70% of retail)
+        if (!wholesalePrice || wholesalePrice === 0) {
+          wholesalePrice = Math.round(retailPrice * 0.7 * 100) / 100;
+        }
+        
+        currentProductData = {
+          retailPrice: retailPrice,
+          wholesalePrice: wholesalePrice
+        };
+        
+        // Set default to retail price
+        if (priceTypeRetail) {
+          priceTypeRetail.checked = true;
+        }
+        manualSalePriceInput.value = retailPrice;
+        updatePriceInfo();
+        
         if (manualSaleStockLabel) {
           manualSaleStockLabel.textContent = 'Stock: ' + (stock ?? 0);
         }
@@ -2589,6 +3765,47 @@
           updateChange();
         }
         manualSaleModal.style.display = 'flex';
+      }
+      
+      function updatePriceInfo() {
+        if (!currentProductData || !manualSalePriceInfo) return;
+        var isRetail = priceTypeRetail && priceTypeRetail.checked;
+        if (isRetail) {
+          manualSalePriceInfo.textContent = 'Retail Price: ₱' + currentProductData.retailPrice.toFixed(2);
+        } else {
+          manualSalePriceInfo.textContent = 'Wholesale Price: ₱' + currentProductData.wholesalePrice.toFixed(2);
+        }
+      }
+      
+      function switchPriceType() {
+        if (!currentProductData) return;
+        var isRetail = priceTypeRetail && priceTypeRetail.checked;
+        if (isRetail) {
+          manualSalePriceInput.value = currentProductData.retailPrice;
+        } else {
+          manualSalePriceInput.value = currentProductData.wholesalePrice;
+        }
+        updatePriceInfo();
+        updateManualSaleTotal();
+        // Update amount paid if it matches the previous total
+        if (manualSaleAmountPaidInput && manualSaleTotalEl) {
+          var totalText = manualSaleTotalEl.textContent.replace('₱', '').replace(/,/g, '');
+          var total = parseFloat(totalText) || 0;
+          var currentPaid = parseFloat(manualSaleAmountPaidInput.value || '0');
+          // If amount paid equals old total, update it to new total
+          if (Math.abs(currentPaid - (parseFloat(manualSalePriceInput.value) * parseInt(manualSaleQuantityInput.value || 1))) < 0.01) {
+            manualSaleAmountPaidInput.value = total > 0 ? total.toFixed(2) : '';
+            updateChange();
+          }
+        }
+      }
+      
+      // Add event listeners for price type switching
+      if (priceTypeRetail) {
+        priceTypeRetail.addEventListener('change', switchPriceType);
+      }
+      if (priceTypeWholesale) {
+        priceTypeWholesale.addEventListener('change', switchPriceType);
       }
 
       function closeManualSaleModal() {
@@ -2612,6 +3829,13 @@
           manualSaleChangeEl.style.color = '#374151';
           manualSaleChangeEl.style.background = '#f3f4f6';
         }
+        if (manualSalePriceInfo) {
+          manualSalePriceInfo.textContent = '';
+        }
+        if (priceTypeRetail) {
+          priceTypeRetail.checked = true;
+        }
+        currentProductData = null;
       }
 
       function updateManualSaleTotal() {
@@ -2649,9 +3873,8 @@
       if (manualSaleQuantityInput) {
         manualSaleQuantityInput.addEventListener('input', updateManualSaleTotal);
       }
-      if (manualSalePriceInput) {
-        manualSalePriceInput.addEventListener('input', updateManualSaleTotal);
-      }
+      // Unit Price is readonly, so no input event listener needed
+      // Price updates automatically when switching between retail/wholesale
       if (manualSaleAmountPaidInput) {
         manualSaleAmountPaidInput.addEventListener('input', updateChange);
         // Auto-fill with total when modal opens
@@ -2758,7 +3981,7 @@
             console.error('❌ [loadManualSales] Error message:', error.message);
             console.error('❌ [loadManualSales] Error stack:', error.stack);
             if (manualSalesTableBody) {
-              manualSalesTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#dc2626; padding: 20px;">Failed to load sales data: ' + error.message + '</td></tr>';
+              manualSalesTableBody.innerHTML = '<tr><td colspan="5" class="sales-loading"><div class="sales-loading-content"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #dc2626;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg><span style="color: #dc2626;">Failed to load sales data: ' + error.message + '</span></div></td></tr>';
             }
             manualSales = [];
             return [];
@@ -2771,7 +3994,7 @@
         var filtered = getFilteredManualSales();
 
         if (!filtered || filtered.length === 0) {
-          manualSalesTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#6b7280; padding:20px;">No sales recorded yet.</td></tr>';
+          manualSalesTableBody.innerHTML = '<tr><td colspan="5" class="sales-loading"><div class="sales-loading-content"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #9ca3af;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg><span>No sales recorded yet.</span></div></td></tr>';
           if (salesTotalAmountEl) {
             salesTotalAmountEl.textContent = '₱0.00';
           }
@@ -2784,20 +4007,90 @@
 
         filtered.forEach(function(order) {
           var row = document.createElement('tr');
-          var firstItem = (order.items && order.items.length > 0) ? order.items[0] : null;
-          var productName = firstItem ? (firstItem.product_name || 'Product') : '—';
-          var categoryName = firstItem ? ((firstItem.category_name || 'Uncategorized')) : '—';
+          
+          // Get items - handle both array and object formats
+          var items = order.items || [];
+          if (!Array.isArray(items)) {
+            items = [];
+          }
+          
+          // Debug logging for first order
+          if (filtered.indexOf(order) === 0) {
+            console.log('🔍 [renderManualSalesTable] First order data:', {
+              order_number: order.order_number,
+              items_count: items.length,
+              items: items,
+              first_item: items[0]
+            });
+          }
+          
+          var firstItem = items.length > 0 ? items[0] : null;
+          
+          // Get product name - try multiple sources
+          var productName = '—';
+          var categoryName = '—';
+          
+          if (firstItem) {
+            // Use item data if available
+            productName = firstItem.product_name || firstItem.name || 'Unknown Product';
+            categoryName = firstItem.category_name || firstItem.category || 'Uncategorized';
+          } else if (items.length === 0) {
+            // If no items, try to find product info from products array using product_id if available
+            console.warn('⚠️ [renderManualSalesTable] Order', order.order_number, 'has no items array');
+            
+            // Try to get product info from the products array if we have a product_id
+            if (order.product_id && products && products.length > 0) {
+              var productId = order.product_id.toString().startsWith('p') 
+                ? order.product_id.toString().substring(1) 
+                : order.product_id;
+              
+              var foundProduct = products.find(function(p) {
+                var pId = p.id.toString().startsWith('p') ? p.id.toString().substring(1) : p.id;
+                return pId == productId;
+              });
+              
+              if (foundProduct) {
+                productName = foundProduct.name || 'Unknown Product';
+                categoryName = foundProduct.category_name || foundProduct.category || 'Uncategorized';
+                console.log('✅ Found product from products array:', productName);
+              }
+            }
+          }
+          
+          // If still no product name, try order-level data
+          if (productName === '—' && order.product_name) {
+            productName = order.product_name;
+          }
+          if (categoryName === '—' && order.category_name) {
+            categoryName = order.category_name;
+          }
+          
+          // Final fallback - if still no data, show helpful message
+          if (productName === '—' && items.length === 0) {
+            productName = 'No product data';
+          }
+          if (categoryName === '—' && items.length === 0) {
+            categoryName = 'N/A';
+          }
+          
+          // If multiple items, show count
+          var productDisplay = productName;
+          if (items.length > 1) {
+            productDisplay = productName + ' (+' + (items.length - 1) + ' more)';
+          }
+          
           var rawTotal = parseFloat(order.total_amount || 0) || 0;
           totalForFiltered += rawTotal;
           var totalFormatted = '₱' + rawTotal.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           var dateFormatted = order.ordered_at ? new Date(order.ordered_at).toLocaleString() : '—';
+          
           row.innerHTML = `
             <td>
               <strong>${order.order_number || ('SO-' + order.id)}</strong>
-              <small>${order.status || 'Paid'}</small>
+              <br><small style="color: #6b7280;">${order.status || 'Paid'}</small>
             </td>
             <td>
-              <strong>${productName}</strong>
+              <strong>${productDisplay}</strong>
             </td>
             <td>${categoryName}</td>
             <td>${totalFormatted}</td>
@@ -3097,9 +4390,11 @@
             }
             console.log('Low stock threshold from input:', lowStockThresholdValue, 'parsed:', lowStockThreshold);
             
+            var brandValue = document.getElementById('edit-product-brand').value.trim();
+            
             var productData = {
               name: document.getElementById('edit-product-name').value.trim(),
-              brand: document.getElementById('edit-product-brand').value.trim(),
+              brand: brandValue || null, // Allow empty brand - set to null if empty
               category: document.getElementById('edit-product-category').value.trim(),
               size: document.getElementById('edit-product-size').value,
               condition: document.getElementById('edit-product-condition').value,
@@ -3153,8 +4448,20 @@
                 });
                 var categoryId = foundCategory ? foundCategory.id : null;
                 
-                // If category doesn't exist, create it
+                // If category doesn't exist, create it (only if it's one of the allowed categories)
                 if (!categoryId && productData.category) {
+                  // Validate category is one of the allowed ones
+                  var allowedCategories = [
+                    'Home & Furniture',
+                    'Kitchenware & Tableware',
+                    'Electronics & Appliances',
+                    'Fashion & Accessories (Ukay-Ukay)'
+                  ];
+                  
+                  if (!allowedCategories.includes(productData.category)) {
+                    throw new Error('Invalid category. Please select one of the allowed categories.');
+                  }
+                  
                   return fetch(API_BASE_URL + '/api/categories', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -3271,7 +4578,22 @@
                   }
                 }
                 
-                localStorage.setItem('products', JSON.stringify(products));
+                // Update localStorage (without base64 images)
+          try {
+            var productsForStorage = products.map(function(p) {
+              var productCopy = Object.assign({}, p);
+              if (productCopy.image && productCopy.image.startsWith('data:image')) {
+                productCopy.image = null;
+              }
+              return productCopy;
+            });
+            localStorage.setItem('products', JSON.stringify(productsForStorage));
+          } catch (e) {
+            if (e.name === 'QuotaExceededError') {
+              console.warn('⚠️ localStorage quota exceeded, skipping storage');
+              localStorage.removeItem('products');
+            }
+          }
                 
                 // Refresh inventory from server to get updated data including new image path
                 loadProductsFromServer()
@@ -3279,12 +4601,16 @@
                     console.log('Products refreshed from server after update');
                     populateBrandAndCategoryComboboxes(); // Update comboboxes after product update
                     populateCategoryFilter(); // Update category filter combobox
+                    populateHistoryCategoryFilter(); // Update history category filter
+                    renderInventory(); // Refresh inventory table display
+                    renderProductHistory(true); // Force refresh product history to show updated product names
                     alert('Product updated successfully!');
                     closeEditProductModal();
                   })
                   .catch(function(err) {
                     console.error('Error refreshing products:', err);
                     // Still show success even if refresh fails
+                    renderProductHistory(true); // Force refresh product history even if product refresh fails
                     alert('Product updated successfully! (Note: Please refresh the page to see the updated image)');
                     closeEditProductModal();
                   });
@@ -3335,41 +4661,76 @@
 
       // Open modal
       if (addProductBtn) {
+        console.log('✅ Add product button found, attaching click handler');
         addProductBtn.addEventListener('click', function(e) {
           e.preventDefault();
           e.stopPropagation();
-          console.log('Add product button clicked');
-          if (addProductModal) {
-            addProductModal.style.display = 'flex';
-            console.log('Modal should be visible now');
-            
-            // Position modal at top, shifted to the left
-            setTimeout(function() {
-              var modalContent = addProductModal.querySelector('.modal-content');
-              
-              if (modalContent) {
-                var viewportWidth = window.innerWidth;
-                var modalWidth = modalContent.offsetWidth || 600;
-                
-                // Position horizontally shifted to the left (20% from left instead of center)
-                var leftPosition = viewportWidth * 0.20;
-                var topPosition = 20; // 20px from top
-                
-                modalContent.style.position = 'fixed';
-                modalContent.style.left = leftPosition + 'px';
-                modalContent.style.top = topPosition + 'px';
-                modalContent.style.right = 'auto';
-                modalContent.style.margin = '0';
-                
-                console.log('Modal positioned at top, shifted left');
-              }
-            }, 50);
-          } else {
-            console.error('Modal element not found');
+          console.log('🔘 Add product button clicked');
+          console.log('🔍 Checking modal element:', addProductModal);
+          console.log('🔍 Button disabled?', addProductBtn.disabled);
+          console.log('🔍 Button classList:', addProductBtn.classList.toString());
+          
+          if (!addProductModal) {
+            console.error('❌ Modal element not found!');
+            alert('Error: Modal not found. Please refresh the page.');
+            return;
           }
+          
+          // Check if button is disabled
+          if (addProductBtn.disabled) {
+            console.warn('⚠️ Button is disabled, checking permissions...');
+            var isSuperAdmin = currentUser && currentUser.role === 'superAdmin';
+            if (!isSuperAdmin && permissions.inventory && permissions.inventory.edit === false) {
+              alert('You do not have permission to add products.');
+              return;
+            }
+            // If superAdmin, enable the button
+            addProductBtn.disabled = false;
+            addProductBtn.classList.remove('disabled');
+          }
+          
+          // Show the modal - remove inline display:none and set to flex
+          addProductModal.removeAttribute('style');
+          addProductModal.style.display = 'flex';
+          addProductModal.style.visibility = 'visible';
+          addProductModal.style.opacity = '1';
+          addProductModal.style.zIndex = '10000';
+          addProductModal.style.position = 'fixed';
+          addProductModal.style.left = '0';
+          addProductModal.style.top = '0';
+          addProductModal.style.width = '100%';
+          addProductModal.style.height = '100%';
+          console.log('✅ Modal display set to flex');
+          console.log('🔍 Modal computed style:', window.getComputedStyle(addProductModal).display);
+          console.log('🔍 Modal element:', addProductModal);
+          
+          // Position modal at top, shifted to the left
+          setTimeout(function() {
+            var modalContent = addProductModal.querySelector('.modal-content');
+            
+            if (modalContent) {
+              var viewportWidth = window.innerWidth;
+              var modalWidth = modalContent.offsetWidth || 600;
+              
+              // Position horizontally shifted to the left (20% from left instead of center)
+              var leftPosition = viewportWidth * 0.20;
+              var topPosition = 20; // 20px from top
+              
+              modalContent.style.position = 'fixed';
+              modalContent.style.left = leftPosition + 'px';
+              modalContent.style.top = topPosition + 'px';
+              modalContent.style.right = 'auto';
+              modalContent.style.margin = '0';
+              modalContent.style.zIndex = '10001';
+              
+              console.log('✅ Modal positioned at top, shifted left');
+            } else {
+              console.error('❌ Modal content not found');
+            }
+          }, 50);
         });
       } else {
-        console.error('Add product button not found');
+        console.error('❌ Add product button not found!');
       }
 
       // Close modal with X button
@@ -3452,17 +4813,30 @@
           e.stopPropagation();
           
           console.log('Form submitted');
+          console.log('Current user:', currentUser);
+          console.log('Permissions:', permissions);
           
-          // Check permissions
-          var canEdit = !!(permissions.inventory && permissions.inventory.edit);
-          if (permissions.inventory && permissions.inventory.edit === false) {
+          // Check permissions (superAdmin bypass)
+          var isSuperAdmin = currentUser && currentUser.role === 'superAdmin';
+          var canEdit = isSuperAdmin || !!(permissions.inventory && permissions.inventory.edit);
+          console.log('Permission check - isSuperAdmin:', isSuperAdmin, 'canEdit:', canEdit);
+          
+          if (!isSuperAdmin && permissions.inventory && permissions.inventory.edit === false) {
             alert('You do not have permission to add products.');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Add Product';
+            }
             return;
           }
           
           // Check if image was already uploaded
           if (!uploadedImagePath) {
-            alert('Please wait for the image to finish uploading, or select an image file.');
+            alert('⚠️ Please select an image file before adding the product.\n\nImage is required for all products.');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Add Product';
+            }
             return;
           }
           
@@ -3477,11 +4851,30 @@
           var wholesalePriceInput = document.getElementById('product-wholesale-price');
           var wholesalePrice = wholesalePriceInput && wholesalePriceInput.value ? parseFloat(wholesalePriceInput.value) : null;
           
+          var categoryValue = document.getElementById('product-category').value;
+          
+          // Validate category is one of the allowed ones
+          var allowedCategories = [
+            'Home & Furniture',
+            'Kitchenware & Tableware',
+            'Electronics & Appliances',
+            'Fashion & Accessories (Ukay-Ukay)'
+          ];
+          
+          if (categoryValue && !allowedCategories.includes(categoryValue)) {
+            alert('Invalid category. Please select one of the allowed categories.');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Add Product';
+            }
+            return;
+          }
+          
           var productData = {
-            name: document.getElementById('product-name').value,
-            brand: document.getElementById('product-brand').value,
-            category: document.getElementById('product-category').value,
-            size: document.getElementById('product-size').value,
+            name: document.getElementById('product-name').value.trim(),
+            brand: document.getElementById('product-brand').value.trim() || null,
+            category: categoryValue,
+            size: document.getElementById('product-size').value || null,
             condition: document.getElementById('product-condition').value,
             price: parseFloat(document.getElementById('product-price').value),
             originalPrice: null, // Original price removed from add product form
@@ -3489,6 +4882,51 @@
             stock: parseInt(document.getElementById('product-stock').value),
             image: uploadedImagePath // Use the already uploaded file path
           };
+          
+          // Validate required fields
+          if (!productData.name || productData.name.length === 0) {
+            alert('⚠️ Product name is required.');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Add Product';
+            }
+            return;
+          }
+          
+          if (!productData.category || productData.category.length === 0) {
+            alert('⚠️ Please select a category.');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Add Product';
+            }
+            return;
+          }
+          
+          if (isNaN(productData.price) || productData.price <= 0) {
+            alert('⚠️ Please enter a valid price (greater than 0).');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Add Product';
+            }
+            return;
+          }
+          
+          if (isNaN(productData.stock) || productData.stock < 0) {
+            alert('⚠️ Please enter a valid stock quantity (0 or greater).');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Add Product';
+            }
+            return;
+          }
+          
+          console.log('Product data prepared:', {
+            name: productData.name,
+            category: productData.category,
+            price: productData.price,
+            stock: productData.stock,
+            hasImage: !!productData.image
+          });
           
           // Save to database via API
           fetch(API_BASE_URL + '/api/products', {
@@ -3521,42 +4959,40 @@
             .then(function(result) {
               console.log('Product added to database:', result);
               
-              // Also add to local products array for immediate display
-              var resolvedImage = resolveProductImage(productData.image);
-              var newProduct = {
-                id: 'p' + result.id,
-                name: productData.name,
-                brand: productData.brand,
-                category: productData.category,
-                size: productData.size,
-                condition: productData.condition,
-                price: productData.price,
-                originalPrice: productData.originalPrice,
-                wholesalePrice: productData.wholesalePrice,
-                stock: productData.stock,
-                availability: 'In Stock',
-                image: resolvedImage
-              };
-
-              products.push(newProduct);
-              localStorage.setItem('products', JSON.stringify(products));
+              // Don't store in localStorage - reload from server instead
+              // This prevents localStorage quota issues with large base64 images
               
-              // Close modal and reset form
+              // Close modal and reset form first
               addProductModal.style.display = 'none';
               addProductForm.reset();
               imagePreview.innerHTML = '';
               uploadedImagePath = null; // Reset uploaded image path
               
-              // Refresh products and update comboboxes
-              loadProductsFromServer().then(function() {
-                populateBrandAndCategoryComboboxes(); // Update comboboxes after adding product
-                populateCategoryFilter(); // Update category filter combobox with new categories
-              });
-              
-              // Update inventory display if on inventory page
-              if (document.getElementById('inventory') && document.getElementById('inventory').classList.contains('active')) {
-                renderInventory();
-              }
+              // Reload products from server (this will update localStorage with server data)
+              loadProductsFromServer()
+                .then(function() {
+                  console.log('Products reloaded from server after adding new product');
+                  console.log('Total products loaded:', products.length);
+                  
+                  populateBrandAndCategoryComboboxes();
+                  populateCategoryFilter();
+                  
+                  // Always render inventory - it will check if section is active internally
+                  renderInventory();
+                  updateInventoryStats();
+                  updateLowStockAlerts();
+                  
+                  // Also update sales entry grid if needed
+                  renderSalesEntryGrid();
+                  
+                  alert('✅ Product added successfully!');
+                })
+                .catch(function(error) {
+                  console.error('Error reloading products:', error);
+                  // Still try to render with existing products
+                  renderInventory();
+                  alert('✅ Product added successfully! (Note: Please refresh the page to see it)');
+                });
             })
             .catch(function(error) {
               console.error('Error adding product:', error);
@@ -3772,7 +5208,7 @@
         
         // Only show loading if it's a forced refresh or first load
         if (forceRefresh || tbody.innerHTML.includes('Loading') || tbody.innerHTML.includes('No history')) {
-          tbody.innerHTML = '<tr><td colspan="7" style="padding: 20px; text-align: center; color: #6b7280;">Loading history...</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" class="history-loading"><div class="history-loading-content"><svg class="history-loading-spinner" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg><span>Loading history...</span></div></td></tr>';
         }
         
         var categoryName = categoryFilter ? categoryFilter.value : '';
@@ -3807,30 +5243,22 @@
               }
             });
             
-            // Update filter dropdown if needed
-            if (categoryFilter && allCategories.size > 0) {
+            // Update filter dropdown with only allowed categories
+            if (categoryFilter) {
               var currentValue = categoryFilter.value;
-              var existingOptions = Array.from(categoryFilter.options).map(function(opt) { return opt.value; });
-              var needsUpdate = false;
               
-              allCategories.forEach(function(cat) {
-                if (!existingOptions.includes(cat)) {
-                  needsUpdate = true;
-                }
+              // Always use only the 4 allowed categories
+              categoryFilter.innerHTML = '<option value="">All Categories</option>';
+              ALLOWED_CATEGORIES.forEach(function(category) {
+                var option = document.createElement('option');
+                option.value = category;
+                option.textContent = category;
+                categoryFilter.appendChild(option);
               });
               
-              if (needsUpdate) {
-                var allCategoriesArray = Array.from(allCategories).sort();
-                categoryFilter.innerHTML = '<option value="">All Categories</option>';
-                allCategoriesArray.forEach(function(category) {
-                  var option = document.createElement('option');
-                  option.value = category;
-                  option.textContent = category;
-                  categoryFilter.appendChild(option);
-                });
-                if (currentValue && allCategoriesArray.includes(currentValue)) {
-                  categoryFilter.value = currentValue;
-                }
+              // Restore selection if it still exists and is allowed
+              if (currentValue && ALLOWED_CATEGORIES.includes(currentValue)) {
+                categoryFilter.value = currentValue;
               }
             }
             
@@ -3865,10 +5293,17 @@
               console.log('✅ Showing all movements (All Categories selected)');
             }
             if (movements.length === 0) {
-              tbody.innerHTML = '<tr><td colspan="7" style="padding: 20px; text-align: center; color: #6b7280;">No history found.</td></tr>';
+              tbody.innerHTML = '<tr><td colspan="7" class="history-loading"><div class="history-loading-content"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #9ca3af;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg><span>No history found.</span></div></td></tr>';
               lastMovementId = 0;
+              // Update stats
+              var totalMovementsEl = document.getElementById('history-total-movements');
+              if (totalMovementsEl) totalMovementsEl.textContent = '0';
               return;
             }
+            
+            // Update stats
+            var totalMovementsEl = document.getElementById('history-total-movements');
+            if (totalMovementsEl) totalMovementsEl.textContent = movements.length.toString();
             
             // Check if there are new movements
             var latestMovementId = movements.length > 0 ? movements[0].id : 0;
@@ -3883,14 +5318,20 @@
               
               tbody.innerHTML = movements.map(function(movement) {
                 var changeQty = movement.change_qty;
-                var changeClass = changeQty > 0 ? 'color: #059669; font-weight: 600;' : changeQty < 0 ? 'color: #dc2626; font-weight: 600;' : 'color: #6b7280;';
-                var changeText = changeQty > 0 ? '+' + changeQty : changeQty.toString();
+                var changeClass = changeQty > 0 ? 'history-quantity-increase' : changeQty < 0 ? 'history-quantity-decrease' : 'history-quantity-neutral';
+                var changeText = Math.abs(changeQty).toString();
                 var date = new Date(movement.created_at);
-                var formattedDate = date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+                var formattedDate = date.toLocaleDateString('en-US', { 
+                  year: 'numeric', 
+                  month: 'short', 
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit'
+                });
                 // Highlight new movements (created in last 5 seconds)
                 var movementTime = new Date(movement.created_at).getTime();
                 var fiveSecondsAgo = Date.now() - 5000;
-                var isNew = movementTime > fiveSecondsAgo ? 'background: #f0fdf4; animation: fadeIn 0.5s;' : '';
+                var isNew = movementTime > fiveSecondsAgo ? 'history-row-new' : '';
                 
                 // Get category from movement or lookup from products
                 var category = movement.category_name || '—';
@@ -3903,21 +5344,23 @@
                 }
                 
                 return `
-                  <tr style="border-bottom: 1px solid #e5e7eb; ${isNew}">
-                    <td style="padding: 12px; color: #6b7280; font-size: 0.9rem; text-align: left;">${formattedDate}</td>
-                    <td style="padding: 12px; font-weight: 500; text-align: left;">${movement.product_name || 'Unknown Product'}</td>
-                    <td style="padding: 12px; color: #6b7280; font-size: 0.9rem; text-align: left;">${category}</td>
-                    <td style="padding: 12px; color: #4b5563; font-size: 0.9rem; text-align: left;">
+                  <tr class="${isNew}">
+                    <td style="color: #6b7280; font-size: 0.9rem;">${formattedDate}</td>
+                    <td style="font-weight: 600; color: #111827;">${movement.product_name || 'Unknown Product'}</td>
+                    <td style="color: #6b7280; font-size: 0.9rem;">
+                      <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: #f3f4f6; border-radius: 6px; font-size: 0.85rem;">${category}</span>
+                    </td>
+                    <td style="color: #4b5563; font-size: 0.9rem;">
                       ${movement.reason || '—'}
                     </td>
-                    <td style="padding: 12px; text-align: center;">
-                      <span style="${changeClass}">${changeText}</span>
+                    <td style="text-align: center;">
+                      <span class="${changeClass}">${changeText}</span>
                     </td>
-                    <td style="padding: 12px; color: #6b7280; font-size: 0.85rem; text-align: left;">
-                      ${movement.reference_type ? movement.reference_type + ' #' + (movement.reference_id || 'N/A') : '—'}
+                    <td style="color: #6b7280; font-size: 0.85rem;">
+                      ${movement.reference_type ? '<span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #e0e7ff; color: #4f46e5; border-radius: 6px; font-size: 0.85rem; font-weight: 500;">' + movement.reference_type + ' #' + (movement.reference_id || 'N/A') + '</span>' : '—'}
                     </td>
-                    <td style="padding: 12px; color: #6b7280; font-size: 0.85rem; text-align: left;">
-                      ${movement.created_by_name || '—'}
+                    <td style="color: #6b7280; font-size: 0.85rem;">
+                      <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: #f3f4f6; border-radius: 6px; font-size: 0.85rem; font-weight: 500;">${movement.created_by_name || '—'}</span>
                     </td>
                   </tr>
                 `;
@@ -3930,7 +5373,7 @@
           .catch(function(error) {
             console.error('Error loading product history:', error);
             if (forceRefresh) {
-              tbody.innerHTML = '<tr><td colspan="6" style="padding: 20px; text-align: center; color: #dc2626;">Error loading history. Please try again.</td></tr>';
+              tbody.innerHTML = '<tr><td colspan="7" class="history-loading"><div class="history-loading-content"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #dc2626;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg><span style="color: #dc2626;">Error loading history. Please try again.</span></div></td></tr>';
             }
           });
       }
@@ -3953,40 +5396,26 @@
           return;
         }
         
-        console.log('🔍 populateHistoryCategoryFilter() called, products array length:', products.length);
-        
-        // Extract unique categories from products (from created products) - same logic as inventory filter
-        var categories = new Set();
-        products.forEach(function(product) {
-          // Check multiple possible category field names
-          var category = product.category || product.category_name || product.categoryName;
-          if (category && String(category).trim() && String(category).trim() !== 'Uncategorized') {
-            categories.add(String(category).trim());
-          }
-        });
-        
-        console.log('📋 Extracted categories for history filter:', Array.from(categories));
-        
         // Save current selection
         var currentValue = filter.value;
         
-        // Clear and rebuild options
+        // Clear and rebuild options with only allowed categories
         filter.innerHTML = '<option value="">All Categories</option>';
         
-        // Add categories from products, sorted alphabetically
-        Array.from(categories).sort().forEach(function(category) {
+        // Add only the 4 allowed categories
+        ALLOWED_CATEGORIES.forEach(function(category) {
           var option = document.createElement('option');
           option.value = category;
           option.textContent = category;
           filter.appendChild(option);
         });
         
-        // Restore selection if it still exists
-        if (currentValue && Array.from(categories).includes(currentValue)) {
+        // Restore selection if it still exists and is allowed
+        if (currentValue && ALLOWED_CATEGORIES.includes(currentValue)) {
           filter.value = currentValue;
         }
         
-        console.log('✅ History category filter dropdown updated with', categories.size, 'categories from products');
+        console.log('✅ History category filter dropdown updated with allowed categories');
         
         if (categories.size === 0) {
           console.warn('⚠️ No categories found in products array for history filter');
@@ -4060,7 +5489,11 @@
       });
 
       document.getElementById('print-inventory-btn').addEventListener('click', function() {
-        window.print();
+        // Open print-optimized inventory report in new window
+        var printWindow = window.open('inventory-print.html', '_blank');
+        if (!printWindow) {
+          alert('Please allow popups for this site to open the print report.');
+        }
       });
 
       // Customer Management
@@ -4466,12 +5899,12 @@
           fetch(API_BASE_URL + '/api/categories')
             .then(function(response) { return response.json(); })
             .then(function(categories) {
-              salesCategoryFilter.innerHTML = '<option value=\"\">All Categories</option>';
-              (categories || []).forEach(function(cat) {
-                if (!cat || !cat.name) return;
+              // Only show the 4 allowed categories
+              salesCategoryFilter.innerHTML = '<option value="">All Categories</option>';
+              ALLOWED_CATEGORIES.forEach(function(category) {
                 var opt = document.createElement('option');
-                opt.value = cat.name; // use category name, same pattern as inventory filters
-                opt.textContent = cat.name;
+                opt.value = category;
+                opt.textContent = category;
                 salesCategoryFilter.appendChild(opt);
               });
             })
@@ -4750,8 +6183,16 @@
           // Listen for inventory updates
           socket.on('inventory:updated', function() {
             console.log('📦 Inventory updated - refreshing...');
-            loadProductsFromServer();
-            updateLowStockAlerts();
+            loadProductsFromServer()
+              .then(function() {
+                renderInventory(); // Refresh inventory table
+                renderProductHistory(true); // Refresh product history to show updated product names
+                updateLowStockAlerts();
+              })
+              .catch(function(err) {
+                console.error('Error refreshing after inventory update:', err);
+                updateLowStockAlerts();
+              });
           });
           
           // Listen for product updates
@@ -4762,7 +6203,15 @@
           
           socket.on('product:updated', function(data) {
             console.log('✏️ Product updated:', data);
-            loadProductsFromServer();
+            loadProductsFromServer()
+              .then(function() {
+                renderInventory(); // Refresh inventory table
+                renderProductHistory(true); // Refresh product history to show updated product names
+                populateHistoryCategoryFilter(); // Update history category filter
+              })
+              .catch(function(err) {
+                console.error('Error refreshing after product update:', err);
+              });
           });
           
           socket.on('product:deleted', function(data) {
@@ -4823,6 +6272,95 @@
         } catch (error) {
           console.error('Failed to initialize WebSocket:', error);
         }
+      }
+      
+      // Reset Categories Handler
+      var resetCategoriesBtn = document.getElementById('reset-categories-btn');
+      if (resetCategoriesBtn) {
+        resetCategoriesBtn.addEventListener('click', function() {
+          var confirmed = confirm('⚠️ This will reset all categories in the database to:\n\n• Home & Furniture\n• Kitchenware & Tableware\n• Electronics & Appliances\n• Fashion & Accessories (Ukay-Ukay)\n\nAll old categories will be deleted.\n\nContinue?');
+          if (!confirmed) return;
+          
+          resetCategoriesBtn.disabled = true;
+          resetCategoriesBtn.innerHTML = '<svg class="history-loading-spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>Resetting...';
+          
+          fetch(API_BASE_URL + '/api/categories/reset', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+          })
+          .then(function(response) {
+            return response.json();
+          })
+          .then(function(data) {
+            if (data.success) {
+              alert('✅ Categories reset successfully!\n\nThe following categories are now available:\n• Home & Furniture\n• Kitchenware & Tableware\n• Electronics & Appliances\n• Fashion & Accessories (Ukay-Ukay)');
+              
+              // Refresh category filters
+              populateCategoryFilter();
+              populateHistoryCategoryFilter();
+              
+              // Reload products to get updated category data
+              loadProductsFromServer();
+            } else {
+              throw new Error(data.error || 'Failed to reset categories');
+            }
+          })
+          .catch(function(error) {
+            console.error('Error resetting categories:', error);
+            alert('❌ Error resetting categories: ' + (error.message || 'Unknown error'));
+          })
+          .finally(function() {
+            resetCategoriesBtn.disabled = false;
+            resetCategoriesBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>Reset Categories';
+          });
+        });
+      }
+      
+      // Delete All Sales Handler
+      var deleteAllSalesBtn = document.getElementById('delete-all-sales-btn');
+      if (deleteAllSalesBtn) {
+        deleteAllSalesBtn.addEventListener('click', function() {
+          var confirmed = confirm('⚠️ WARNING: This will permanently delete ALL sales orders and sales records.\n\nThis action cannot be undone!\n\nAre you sure you want to continue?');
+          if (!confirmed) return;
+          
+          var doubleConfirm = confirm('⚠️ FINAL CONFIRMATION: You are about to delete ALL sales records.\n\nType "DELETE ALL" in the next prompt to confirm.');
+          if (!doubleConfirm) return;
+          
+          var finalConfirm = prompt('Type "DELETE ALL" to confirm deletion of all sales:');
+          if (finalConfirm !== 'DELETE ALL') {
+            alert('Deletion cancelled. Sales were not deleted.');
+            return;
+          }
+          
+          deleteAllSalesBtn.disabled = true;
+          deleteAllSalesBtn.textContent = 'Deleting...';
+          
+          fetch(API_BASE_URL + '/api/sales/orders', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+          })
+          .then(function(response) {
+            return response.json();
+          })
+          .then(function(data) {
+            if (data.success) {
+              alert('✅ All sales records deleted successfully!');
+              manualSales = [];
+              renderManualSalesTable();
+              loadManualSales();
+            } else {
+              throw new Error(data.error || 'Failed to delete sales');
+            }
+          })
+          .catch(function(error) {
+            console.error('Error deleting all sales:', error);
+            alert('❌ Error deleting sales: ' + (error.message || 'Unknown error'));
+          })
+          .finally(function() {
+            deleteAllSalesBtn.disabled = false;
+            deleteAllSalesBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>Delete All Sales';
+          });
+        });
       }
       
       // Initialize WebSocket on page load

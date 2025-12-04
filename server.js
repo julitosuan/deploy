@@ -102,6 +102,20 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // Serve uploaded images
 app.use('/uploads', express.static('uploads'));
 
+// Route handler for root path - redirect to login
+app.get('/', (req, res) => {
+  res.redirect('/login.html');
+});
+
+// Route handler for /admin - redirect to admin.html
+app.get('/admin', (req, res) => {
+  res.redirect('/admin.html');
+});
+
+// Serve static HTML files from root directory (CSS, JS, images, etc.)
+// This must come AFTER the route handlers above
+app.use(express.static(__dirname));
+
 // Configure multer for file uploads
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
@@ -122,6 +136,38 @@ const storage = multer.diskStorage({
 
 const upload = multer({ 
   storage: storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: function (req, file, cb) {
+    // Accept only image files
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed!'), false);
+    }
+  }
+});
+
+// Configure multer for profile picture uploads
+const profileStorage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    const uploadDir = 'uploads/profiles';
+    // Create directory if it doesn't exist
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: function (req, file, cb) {
+    // Generate unique filename: profile-userId-timestamp-random.jpg
+    const userId = req.body.user_id || 'unknown';
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname);
+    cb(null, 'profile-' + userId + '-' + uniqueSuffix + ext);
+  }
+});
+
+const uploadProfile = multer({ 
+  storage: profileStorage,
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   fileFilter: function (req, file, cb) {
     // Accept only image files
@@ -190,7 +236,7 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
-// Signup endpoint
+// Signup endpoint - public customer signup (creates regular users)
 app.post('/api/auth/signup', async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -230,7 +276,7 @@ app.post('/api/auth/signup', async (req, res) => {
       username = uniqueUsername;
     }
 
-    // Determine role - always create regular customer accounts
+    // Determine role - always create regular customer accounts here
     const roleName = 'regular';
     let roleId;
     try {
@@ -286,6 +332,118 @@ app.post('/api/auth/signup', async (req, res) => {
   } catch (error) {
     console.error('Signup error:', error);
     res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Admin/staff signup endpoint - for super admin to create staff/admin accounts
+app.post('/api/auth/admin-signup', async (req, res) => {
+  try {
+    const { name, email, password, role } = req.body;
+    
+    // Validation
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: 'Name, email, and password are required' });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters long' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Check if email already exists
+    const existingUsers = await query('SELECT id FROM users WHERE email = ?', [normalizedEmail]);
+    if (existingUsers.length > 0) {
+      return res.status(409).json({ error: 'An account with this email already exists' });
+    }
+
+    // Generate username from email (take part before @)
+    let username = normalizedEmail.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+    
+    // Check if username already exists
+    const existingUsernames = await query('SELECT id FROM users WHERE username = ?', [username]);
+    if (existingUsernames.length > 0) {
+      // If username exists, append a number
+      let uniqueUsername = username;
+      let counter = 1;
+      while (true) {
+        uniqueUsername = `${username}${counter}`;
+        const check = await query('SELECT id FROM users WHERE username = ?', [uniqueUsername]);
+        if (check.length === 0) break;
+        counter++;
+      }
+      username = uniqueUsername;
+    }
+
+    // Map requested role to database role name
+    const requestedRole = String(role || '').toLowerCase();
+    let roleName;
+    if (requestedRole === 'admin') {
+      roleName = 'admin';
+    } else if (requestedRole === 'manager') {
+      roleName = 'manager';
+    } else if (requestedRole === 'regularuser' || requestedRole === 'regular') {
+      roleName = 'regular';
+    } else {
+      // Default to regular staff if role is invalid
+      roleName = 'regular';
+    }
+
+    let roleId;
+    try {
+      roleId = await getRoleIdByName(roleName);
+    } catch (error) {
+      if (error.message === 'roles_not_configured') {
+        return res.status(500).json({ error: 'No roles configured in database. Please set up roles first.' });
+      }
+      throw error;
+    }
+
+    // Hash password
+    const saltRounds = 10;
+    const password_hash = await bcrypt.hash(password, saltRounds);
+
+    // Insert user
+    const userResult = await query(
+      `INSERT INTO users (username, email, password_hash, role_id, status) 
+       VALUES (?, ?, ?, ?, 'active')`,
+      [username, normalizedEmail, password_hash, roleId]
+    );
+
+    const userId = userResult.insertId;
+
+    // Insert user profile
+    await query(
+      `INSERT INTO user_profiles (user_id, full_name, phone, timezone, pref_low_stock, pref_resv) 
+       VALUES (?, ?, ?, ?, 1, 1)`,
+      [userId, name, null, 'Asia/Seoul']
+    );
+
+    // Log activity
+    await query(
+      `INSERT INTO activity_log (user_id, action, target_type, target_id) 
+       VALUES (?, ?, ?, ?)`,
+      [userId, 'Admin/staff account created', 'user', userId.toString()]
+    );
+
+    // Get the created user with role info
+    const newUsers = await query(
+      `SELECT u.id, u.username, u.email, r.name as role_name
+       FROM users u
+       JOIN roles r ON u.role_id = r.id
+       WHERE u.id = ?`,
+      [userId]
+    );
+
+    const newUser = newUsers[0];
+
+    res.status(201).json({
+      success: true,
+      user: newUser
+    });
+  } catch (error) {
+    console.error('Admin signup error:', error);
+    res.status(500).json({ error: 'Internal server error: ' + error.message });
   }
 });
 
@@ -388,7 +546,13 @@ app.get('/api/products', async (req, res) => {
     res.json(products);
   } catch (error) {
     console.error('Get products error:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error details:', error.message);
+    console.error('Error stack:', error.stack);
+    res.status(500).json({ 
+      error: 'Internal server error',
+      message: error.message || 'Failed to retrieve products from database',
+      details: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
   }
 });
 
@@ -459,16 +623,25 @@ app.post('/api/products', async (req, res) => {
     // Generate SKU if not provided
     const sku = 'SKU-' + Date.now().toString().slice(-8) + '-' + Math.random().toString(36).substr(2, 4).toUpperCase();
 
-    // Get or create category
+    // Get or create category (only allow predefined categories)
     let category_id = null;
     if (category) {
+      const categoryName = category.trim();
+      
+      // Only allow the 4 predefined categories
+      if (!ALLOWED_CATEGORIES.includes(categoryName)) {
+        return res.status(400).json({ 
+          error: 'Invalid category. Allowed categories are: ' + ALLOWED_CATEGORIES.join(', ') 
+        });
+      }
+      
       // Check if category exists
-      const existingCategories = await query('SELECT id FROM categories WHERE name = ?', [category]);
+      const existingCategories = await query('SELECT id FROM categories WHERE name = ?', [categoryName]);
       if (existingCategories.length > 0) {
         category_id = existingCategories[0].id;
       } else {
-        // Create new category
-        const categoryResult = await query('INSERT INTO categories (name) VALUES (?)', [category]);
+        // Create new category (should be one of the 4 allowed)
+        const categoryResult = await query('INSERT INTO categories (name) VALUES (?)', [categoryName]);
         category_id = categoryResult.insertId;
       }
     }
@@ -787,6 +960,112 @@ app.delete('/api/products/:id', async (req, res) => {
   }
 });
 
+// Delete all products (hard delete)
+app.delete('/api/products', async (req, res) => {
+  try {
+    // Delete all product images first
+    await query('DELETE FROM product_images');
+    
+    // Delete all inventory movements
+    await query('DELETE FROM inventory_movements');
+    
+    // Delete all products
+    await query('DELETE FROM products');
+    
+    // Broadcast updates
+    broadcastUpdate('inventory:updated');
+    broadcastUpdate('product:deleted', { id: 'all' });
+    
+    res.json({ success: true, message: 'All products deleted successfully' });
+  } catch (error) {
+    console.error('Delete all products error:', error);
+    res.status(500).json({ error: 'Internal server error', message: error.message });
+  }
+});
+
+// Delete all sales orders and related data
+app.delete('/api/sales/orders', async (req, res) => {
+  try {
+    // Delete all sales order items first (due to foreign key constraints)
+    await query('DELETE FROM sales_order_items');
+    
+    // Delete all sales orders
+    await query('DELETE FROM sales_orders');
+    
+    // Delete related inventory movements for sales
+    await query('DELETE FROM inventory_movements WHERE reference_type = ?', ['sales_order']);
+    
+    // Broadcast updates
+    broadcastUpdate('sales:updated');
+    broadcastUpdate('inventory:updated');
+    
+    res.json({ success: true, message: 'All sales records deleted successfully' });
+  } catch (error) {
+    console.error('Delete all sales error:', error);
+    res.status(500).json({ error: 'Internal server error', message: error.message });
+  }
+});
+
+// Delete all data (products, sales, inventory movements, reservations) - Complete cleanup
+app.delete('/api/cleanup/all', async (req, res) => {
+  try {
+    console.log('🧹 Starting complete database cleanup...');
+    
+    // Delete in order to respect foreign key constraints
+    
+    // 1. Delete all sales order items first
+    await query('DELETE FROM sales_order_items');
+    console.log('✅ Deleted all sales order items');
+    
+    // 2. Delete all sales orders
+    await query('DELETE FROM sales_orders');
+    console.log('✅ Deleted all sales orders');
+    
+    // 3. Delete all reservations
+    try {
+      await query('DELETE FROM reservations');
+      console.log('✅ Deleted all reservations');
+    } catch (err) {
+      console.warn('⚠️ Could not delete reservations (table may not exist):', err.message);
+    }
+    
+    // 4. Delete all inventory movements
+    await query('DELETE FROM inventory_movements');
+    console.log('✅ Deleted all inventory movements');
+    
+    // 5. Delete all product images
+    await query('DELETE FROM product_images');
+    console.log('✅ Deleted all product images');
+    
+    // 6. Delete all products
+    await query('DELETE FROM products');
+    console.log('✅ Deleted all products');
+    
+    // Broadcast updates
+    broadcastUpdate('sales:updated');
+    broadcastUpdate('inventory:updated');
+    broadcastUpdate('reservations:updated');
+    
+    console.log('🎉 Complete database cleanup finished successfully');
+    
+    res.json({ 
+      success: true, 
+      message: 'All products and transactions deleted successfully',
+      deleted: {
+        products: true,
+        product_images: true,
+        sales_orders: true,
+        sales_order_items: true,
+        inventory_movements: true,
+        reservations: true
+      }
+    });
+  } catch (error) {
+    console.error('❌ Complete cleanup error:', error);
+    res.status(500).json({ error: 'Internal server error', message: error.message });
+  }
+});
+
 // ==================== RESERVATIONS ENDPOINTS ====================
 
 // Get all reservations
@@ -967,17 +1246,44 @@ app.put('/api/reservations/:id/status', async (req, res) => {
 
 // ==================== CATEGORIES ENDPOINTS ====================
 
+// Allowed categories - only these 4 categories are allowed
+const ALLOWED_CATEGORIES = [
+  'Home & Furniture',
+  'Kitchenware & Tableware',
+  'Electronics & Appliances',
+  'Fashion & Accessories (Ukay-Ukay)'
+];
+
 app.get('/api/categories', async (req, res) => {
   try {
-    const categories = await query('SELECT * FROM categories ORDER BY name');
-    res.json(categories);
+    // Only return the 4 allowed categories (filter out any old/invalid categories)
+    const allCategories = await query('SELECT * FROM categories ORDER BY name');
+    const allowedCategories = allCategories.filter(cat => ALLOWED_CATEGORIES.includes(cat.name));
+    
+    // If allowed categories don't exist in DB, create them
+    if (allowedCategories.length < ALLOWED_CATEGORIES.length) {
+      for (const categoryName of ALLOWED_CATEGORIES) {
+        const exists = allowedCategories.find(c => c.name === categoryName);
+        if (!exists) {
+          try {
+            const result = await query('INSERT INTO categories (name) VALUES (?)', [categoryName]);
+            allowedCategories.push({ id: result.insertId, name: categoryName });
+          } catch (err) {
+            // Category might already exist, ignore
+            console.log('Category might already exist:', categoryName);
+          }
+        }
+      }
+    }
+    
+    res.json(allowedCategories);
   } catch (error) {
     console.error('Get categories error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
 
-// Create category
+// Create category (only allows the 4 predefined categories)
 app.post('/api/categories', async (req, res) => {
   try {
     const { name } = req.body;
@@ -986,17 +1292,64 @@ app.post('/api/categories', async (req, res) => {
       return res.status(400).json({ error: 'Category name is required' });
     }
     
+    const categoryName = name.trim();
+    
+    // Only allow the 4 predefined categories
+    if (!ALLOWED_CATEGORIES.includes(categoryName)) {
+      return res.status(400).json({ 
+        error: 'Invalid category. Allowed categories are: ' + ALLOWED_CATEGORIES.join(', ') 
+      });
+    }
+    
     // Check if category already exists
-    const existing = await query('SELECT id FROM categories WHERE name = ?', [name.trim()]);
+    const existing = await query('SELECT id FROM categories WHERE name = ?', [categoryName]);
     if (existing.length > 0) {
-      return res.json({ id: existing[0].id, name: name.trim() });
+      return res.json({ id: existing[0].id, name: categoryName });
     }
     
     // Create new category
-    const result = await query('INSERT INTO categories (name) VALUES (?)', [name.trim()]);
-    res.json({ id: result.insertId, name: name.trim() });
+    const result = await query('INSERT INTO categories (name) VALUES (?)', [categoryName]);
+    res.json({ id: result.insertId, name: categoryName });
   } catch (error) {
     console.error('Create category error:', error);
+    res.status(500).json({ error: 'Internal server error: ' + error.message });
+  }
+});
+
+// Reset categories to default set
+app.post('/api/categories/reset', async (req, res) => {
+  try {
+    const defaultCategories = [
+      'Home & Furniture',
+      'Kitchenware & Tableware',
+      'Electronics & Appliances',
+      'Fashion & Accessories (Ukay-Ukay)'
+    ];
+    
+    // Get all existing categories
+    const existingCategories = await query('SELECT id, name FROM categories');
+    const existingNames = new Set(existingCategories.map(c => c.name));
+    
+    // Delete all old categories (products will have null category_id temporarily)
+    await query('DELETE FROM categories');
+    
+    // Create the 4 default categories
+    const createdCategories = [];
+    for (const categoryName of defaultCategories) {
+      const result = await query('INSERT INTO categories (name) VALUES (?)', [categoryName]);
+      createdCategories.push({ id: result.insertId, name: categoryName });
+    }
+    
+    // Try to map old products to new categories based on name similarity
+    // For now, we'll leave products with null category_id - they can be updated manually
+    
+    res.json({ 
+      success: true, 
+      message: 'Categories reset successfully',
+      categories: createdCategories
+    });
+  } catch (error) {
+    console.error('Reset categories error:', error);
     res.status(500).json({ error: 'Internal server error: ' + error.message });
   }
 });
@@ -1208,11 +1561,12 @@ app.get('/api/sales/orders', async (req, res) => {
             soi.quantity,
             soi.unit_price,
             p.name as product_name,
+            p.category_id,
             c.id as category_id,
             c.name as category_name,
             p.category as legacy_category_name
           FROM sales_order_items soi
-          JOIN products p ON soi.product_id = p.id
+          LEFT JOIN products p ON soi.product_id = p.id
           LEFT JOIN categories c ON p.category_id = c.id
           WHERE soi.sales_order_id IN (${placeholders})
         `, orderIds);
@@ -1233,14 +1587,56 @@ app.get('/api/sales/orders', async (req, res) => {
       }
       itemsByOrder[item.sales_order_id].push({
         product_id: item.product_id,
-        product_name: item.product_name,
+        product_name: item.product_name || 'Unknown Product',
         quantity: item.quantity,
         unit_price: parseFloat(item.unit_price),
         category_id: item.category_id,
         // Prefer categories table name; fall back to product.category text if needed
-        category_name: item.category_name || item.legacy_category_name
+        category_name: item.category_name || item.legacy_category_name || 'Uncategorized'
       });
     });
+
+    // For orders without items, try to get product info from sales_order_items directly
+    const ordersWithoutItems = orders.filter(order => !itemsByOrder[order.id] || itemsByOrder[order.id].length === 0);
+    if (ordersWithoutItems.length > 0) {
+      console.log(`⚠️ Found ${ordersWithoutItems.length} orders without items, attempting to fetch product info...`);
+      const orderIdsWithoutItems = ordersWithoutItems.map(o => o.id);
+      const placeholders = orderIdsWithoutItems.map(() => '?').join(',');
+      
+      try {
+        const missingItems = await query(`
+          SELECT 
+            soi.sales_order_id,
+            soi.product_id,
+            soi.quantity,
+            soi.unit_price,
+            p.name as product_name,
+            p.category_id,
+            c.name as category_name
+          FROM sales_order_items soi
+          LEFT JOIN products p ON soi.product_id = p.id
+          LEFT JOIN categories c ON p.category_id = c.id
+          WHERE soi.sales_order_id IN (${placeholders})
+        `, orderIdsWithoutItems);
+        
+        missingItems.forEach(item => {
+          if (!itemsByOrder[item.sales_order_id]) {
+            itemsByOrder[item.sales_order_id] = [];
+          }
+          itemsByOrder[item.sales_order_id].push({
+            product_id: item.product_id,
+            product_name: item.product_name || 'Unknown Product',
+            quantity: item.quantity,
+            unit_price: parseFloat(item.unit_price),
+            category_id: item.category_id,
+            category_name: item.category_name || 'Uncategorized'
+          });
+        });
+        console.log(`✅ Retrieved ${missingItems.length} missing items`);
+      } catch (error) {
+        console.error('Error fetching missing items:', error);
+      }
+    }
 
     const response = orders.map(order => ({
       id: order.id,
@@ -1644,6 +2040,58 @@ io.on('connection', (socket) => {
     socket.join(room);
     console.log(`👤 Socket ${socket.id} joined room: ${room}`);
   });
+});
+
+// ==================== USER PROFILE ENDPOINTS ====================
+
+// Upload profile picture
+app.post('/api/users/profile-picture', uploadProfile.single('profile_picture'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No file uploaded' });
+    }
+
+    const userId = req.body.user_id;
+    if (!userId) {
+      // Delete uploaded file if no user_id
+      if (req.file.path) {
+        fs.unlinkSync(req.file.path);
+      }
+      return res.status(400).json({ error: 'User ID is required' });
+    }
+
+    const profilePicturePath = req.file.path.replace(/\\/g, '/');
+    const relativePath = profilePicturePath.replace(/^uploads\//, 'uploads/');
+
+    // Update user profile in database (if user_profiles table exists)
+    try {
+      await query(
+        `UPDATE user_profiles SET profile_picture = ? WHERE user_id = ?`,
+        [relativePath, userId]
+      );
+    } catch (error) {
+      // If user_profiles table doesn't have profile_picture column, that's okay
+      // We'll just return the path and let the frontend handle it
+      console.log('Note: Could not update user_profiles table:', error.message);
+    }
+
+    res.json({
+      success: true,
+      profile_picture: relativePath,
+      message: 'Profile picture uploaded successfully'
+    });
+  } catch (error) {
+    console.error('Profile picture upload error:', error);
+    // Delete uploaded file on error
+    if (req.file && req.file.path) {
+      try {
+        fs.unlinkSync(req.file.path);
+      } catch (unlinkError) {
+        console.error('Error deleting file:', unlinkError);
+      }
+    }
+    res.status(500).json({ error: 'Failed to upload profile picture' });
+  }
 });
 
 // Helper function to broadcast updates

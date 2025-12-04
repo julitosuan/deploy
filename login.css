@@ -3,8 +3,17 @@ html, body { height: 100%; }
 body { 
   margin: 0; 
   font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; 
-  background: #f5f5f5; 
-  color: #333; 
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #4facfe 75%, #00f2fe 100%);
+  background-size: 400% 400%;
+  animation: gradientShift 15s ease infinite;
+  color: #333;
+  min-height: 100vh;
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .auth { 
@@ -22,10 +31,15 @@ body {
 }
 
 .brand h1 { 
-  font-size: 2.5rem; 
-  font-weight: 700; 
-  color: #2d5a27; 
-  margin: 0 0 8px 0; 
+  font-size: 3rem; 
+  font-weight: 800; 
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0 0 12px 0;
+  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  letter-spacing: -0.02em;
 }
 
 .brand p { 
@@ -35,13 +49,27 @@ body {
 }
 
 .login-panel { 
-  background: white; 
-  border-radius: 12px; 
-  padding: 32px; 
-  box-shadow: 0 4px 20px rgba(0,0,0,0.1); 
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  border-radius: 24px; 
+  padding: 40px; 
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.2);
   width: 100%; 
-  max-width: 400px; 
-  position: relative; 
+  max-width: 420px; 
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  animation: slideUp 0.5s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .login-header { 
@@ -140,21 +168,83 @@ body {
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); 
 }
 
+/* Password visibility toggle */
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrapper input[type="password"],
+.password-input-wrapper input[type="text"] {
+  width: 100%;
+  padding-right: 40px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #9ca3af;
+  font-size: 0.95rem;
+  padding: 0;
+}
+
+.password-toggle:hover {
+  color: #4b5563;
+}
+
+.password-toggle.visible {
+  color: #3b82f6;
+}
+
 .signin-btn { 
   width: 100%; 
-  background: #8b4513; 
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white; 
   border: none; 
-  padding: 12px; 
-  border-radius: 6px; 
+  padding: 14px 20px; 
+  border-radius: 12px; 
   font-size: 1rem; 
-  font-weight: 500; 
+  font-weight: 600; 
   cursor: pointer; 
-  transition: background-color 0.2s ease; 
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4);
+  position: relative;
+  overflow: hidden;
+}
+
+.signin-btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translate(-50%, -50%);
+  transition: width 0.6s, height 0.6s;
+}
+
+.signin-btn:hover::before {
+  width: 400px;
+  height: 400px;
 }
 
 .signin-btn:hover { 
-  background: #7a3d0f; 
+  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.5);
+}
+
+.signin-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
 }
 
 .signup-link { 

@@ -17,34 +17,37 @@
     </div>
 
     <section class="login-panel">
-      <div class="login-header">
-        <h2>Customer Login</h2>
-        <div class="admin-toggle">
-          <span class="shield-icon">🛡️</span>
-          <span class="admin-text">Admin</span>
-        </div>
-      </div>
-      
+      <!-- Header hidden as requested: remove Customer Login / Admin toggle -->
       <p class="login-description">Enter your credentials to access your account.</p>
       
-  <form class="login-form" id="login-form" novalidate>
+      <form class="login-form" id="login-form" novalidate>
         <div id="login-alert" class="form-alert" role="alert" aria-live="polite" hidden></div>
         <div class="form-group">
           <label for="email">Email</label>
-          <input id="email" type="email" placeholder="customer@seoul.com" required>
+          <input id="email" type="email" placeholder="superadmin@gmail.com" required>
         </div>
         <div class="form-group">
           <label for="password">Password</label>
-          <input id="password" type="password" placeholder="••••••" required>
+          <div class="password-input-wrapper">
+            <input id="password" type="password" placeholder="••••••" required>
+            <button type="button" class="password-toggle" aria-label="Show password">👁</button>
+          </div>
         </div>
         <button type="submit" class="signin-btn">Sign In</button>
       </form>
-      
-      <p class="signup-link">Don't have an account? <a href="signup.html">Sign up</a></p>
     </section>
   </main>
 
   <script src="auth.js"></script>
+  <style>
+    .login-header.hidden,
+    .login-header[style*="display: none"] {
+      display: none !important;
+    }
+    .admin-toggle.hidden {
+      display: none !important;
+    }
+  </style>
   <script>
     (function(){
       var auth = window.KSurplusAuth;
@@ -53,11 +56,25 @@
 
       var form = document.getElementById('login-form');
       var adminToggle = document.querySelector('.admin-toggle');
+      var loginHeader = document.getElementById('login-header');
       var loginTitle = document.querySelector('.login-header h2');
       var adminText = document.querySelector('.admin-text');
       var alertBox = document.getElementById('login-alert');
       var submitBtn = document.querySelector('.signin-btn');
       var isAdminMode = false;
+
+      // Password visibility toggle for login password field
+      (function initPasswordToggle(){
+        var passwordInput = document.getElementById('password');
+        var toggle = document.querySelector('.password-toggle');
+        if (!passwordInput || !toggle) return;
+        toggle.addEventListener('click', function(){
+          var isPassword = passwordInput.type === 'password';
+          passwordInput.type = isPassword ? 'text' : 'password';
+          toggle.classList.toggle('visible', !isPassword);
+          toggle.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+        });
+      })();
 
       function setMode(asAdmin){
         isAdminMode = asAdmin;
@@ -65,6 +82,14 @@
         if (adminText) adminText.textContent = asAdmin ? 'Customer' : 'Admin';
         if (adminToggle) {
           adminToggle.classList.toggle('active', asAdmin);
+        }
+        // Hide header when in admin mode
+        if (loginHeader) {
+          if (asAdmin) {
+            loginHeader.style.display = 'none';
+          } else {
+            loginHeader.style.display = '';
+          }
         }
       }
 
@@ -82,10 +107,36 @@
         window.location.href = destination;
       }
 
+      // Check for existing session and auto-detect admin
       var existing = auth.getSession && auth.getSession();
       if (existing && existing.user) {
+        // Check if user is admin/superAdmin
+        var userRole = existing.user.role || '';
+        var isAdminRole = isServerAdminRole(userRole);
+        
+        // If admin is logged in, hide the login header and redirect
+        if (isAdminRole) {
+          var loginHeader = document.querySelector('.login-header');
+          var loginPanel = document.querySelector('.login-panel');
+          if (loginHeader) loginHeader.style.display = 'none';
+          if (loginPanel) {
+            loginPanel.innerHTML = '<div style="text-align: center; padding: 40px;"><h2>Welcome back, Admin!</h2><p>Redirecting to admin panel...</p></div>';
+          }
+          setTimeout(function() {
+            redirectForSession(existing);
+          }, 500);
+          return;
+        }
+        
         redirectForSession(existing);
         return;
+      }
+      
+      // Auto-detect admin mode if URL parameter or localStorage suggests admin
+      var urlParams = new URLSearchParams(window.location.search);
+      var adminParam = urlParams.get('admin') || urlParams.get('mode');
+      if (adminParam === 'admin' || adminParam === 'true') {
+        setMode(true);
       }
 
       function isServerAdminRole(role){
@@ -129,11 +180,23 @@
               throw new Error('Invalid response from server.');
             }
             var serverIsAdmin = isServerAdminRole(serverUser.role);
+            var isSuperAdmin = String(serverUser.role || '').toLowerCase() === 'superadmin' || String(serverUser.role || '').toLowerCase() === 'super_admin';
+            
+            // Auto-detect admin mode - if user is admin/superAdmin, automatically switch to admin mode
+            if (serverIsAdmin && !isAdminMode) {
+              console.log('Admin user detected, switching to admin mode');
+              setMode(true);
+            }
+            
+            // If admin mode is active but user is not admin, show error
             if (isAdminMode && !serverIsAdmin) {
               throw new Error('This portal is restricted to admin accounts.');
             }
-            if (!isAdminMode && serverIsAdmin) {
-              throw new Error('Please sign in through the admin portal.');
+            
+            // If user is admin but not in admin mode, auto-switch (already handled above)
+            // Allow superAdmin to login regardless of mode
+            if (isSuperAdmin) {
+              setMode(true);
             }
 
             var session = null;
@@ -141,6 +204,14 @@
               session = auth.syncServerSession(serverUser, {
                 type: serverIsAdmin ? 'admin' : 'customer'
               });
+            }
+
+            // Hide login header for admin users
+            if (serverIsAdmin) {
+              var loginHeader = document.querySelector('.login-header');
+              if (loginHeader) {
+                loginHeader.style.display = 'none';
+              }
             }
 
             showAlert('Login successful. Redirecting…', false);

@@ -18,11 +18,15 @@
   }
   var isSuperAdmin = session.user.role === 'superAdmin';
 
+  // API base URL for server requests
+  var API_BASE_URL = (window.APP_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+
   var roleOptions = auth.getRoleOptions();
   var adminTableBody = document.getElementById('admin-users-table');
   var rolesMatrixBody = document.getElementById('roles-matrix-body');
   var activityContainer = document.querySelector('.activity-log');
-  var signupFormWrapper = document.getElementById('signup-form');
+  // Modal overlay wrapper for signup form
+  var signupFormWrapper = document.getElementById('signup-form-overlay');
   var signupButton = document.getElementById('signup-new-btn');
   var cancelSignupBtn = document.getElementById('cancel-signup');
   var newAccountForm = document.getElementById('new-account-form');
@@ -255,7 +259,7 @@
 
   if (signupButton && signupFormWrapper) {
     signupButton.addEventListener('click', function(){
-      signupFormWrapper.style.display = 'block';
+      signupFormWrapper.style.display = 'flex';
     });
   }
 
@@ -283,25 +287,50 @@
         alert('Passwords do not match!');
         return;
       }
-      try {
-        auth.createUser({
-          id: 'user_' + Date.now(),
+      
+      // Call server to create real admin/staff account
+      fetch(API_BASE_URL + '/api/auth/admin-signup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
           name: name,
           email: email,
           password: password,
+          role: role
+        })
+      })
+      .then(function(response){
+        return response.json().then(function(payload){
+          if (!response.ok) {
+            throw new Error(payload.error || 'Unable to create account.');
+          }
+          return payload;
+        });
+      })
+      .then(function(result){
+        var serverUser = result.user;
+        // Mirror user in local auth store so tables/permissions work
+        auth.createUser({
+          id: String(serverUser.id),
+          name: serverUser.username || name,
+          email: serverUser.email,
+          password: '', // password is managed on the server
           role: role,
           type: 'admin'
         });
-        auth.recordActivity(session.user.id, 'Created new ' + getRoleLabel(role) + ' account: ' + name);
+        auth.recordActivity(session.user.id, 'Created new ' + getRoleLabel(role) + ' account: ' + (serverUser.username || name));
         alert('Account created successfully.');
         newAccountForm.reset();
         signupFormWrapper.style.display = 'none';
         renderAdminTable();
         renderRolesMatrix();
         updateActivityFeed();
-      } catch(err) {
+      })
+      .catch(function(err){
         alert(err.message || 'Unable to create account.');
-      }
+      });
     });
   }
 

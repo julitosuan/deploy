@@ -25,10 +25,26 @@
     if (!session || !session.user) return;
     var nameEl = document.getElementById('current-user-name');
     var roleEl = document.getElementById('current-user-role');
-    if (nameEl) nameEl.textContent = session.user.name;
-    if (roleEl) {
-      var roleDef = auth.ROLE_DEFINITIONS[session.user.role];
-      roleEl.textContent = roleDef ? roleDef.label : session.user.role;
+    var logoEl = document.getElementById('sidebar-logo');
+
+    var user = session.user;
+    var roleDef = auth.ROLE_DEFINITIONS[user.role];
+    var roleLabel = roleDef ? roleDef.label : user.role;
+
+    if (nameEl) nameEl.textContent = user.name;
+    if (roleEl) roleEl.textContent = roleLabel;
+
+    // Update sidebar logo based on role
+    if (logoEl) {
+      if (user.role === 'superAdmin') {
+        logoEl.textContent = 'Super Admin Panel';
+      } else if (user.role === 'admin') {
+        logoEl.textContent = 'Admin Panel';
+      } else if (user.role === 'manager') {
+        logoEl.textContent = 'Manager Panel';
+      } else {
+        logoEl.textContent = 'Staff Panel';
+      }
     }
   }
 
@@ -73,6 +89,24 @@
     
     function showLogoutModal(){
       if (logoutModal) {
+        // Populate user info in logout modal
+        var session = auth.getSession();
+        if (session && session.user) {
+          var user = session.user;
+          var logoutUserName = document.getElementById('logout-user-name');
+          var logoutUserEmail = document.getElementById('logout-user-email');
+          var logoutUserAvatar = document.getElementById('logout-user-avatar-img');
+          
+          if (logoutUserName) logoutUserName.textContent = user.name || 'Admin';
+          if (logoutUserEmail) logoutUserEmail.textContent = user.email || 'admin@example.com';
+          
+          if (logoutUserAvatar) {
+            var profilePictureUrl = user.profile_picture || user.avatar || null;
+            var defaultPicture = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.name || 'User') + '&size=64&background=3b82f6&color=fff';
+            var pictureUrl = profilePictureUrl ? (profilePictureUrl.startsWith('http') ? profilePictureUrl : (window.APP_API_BASE_URL || 'http://localhost:3000') + '/' + profilePictureUrl.replace(/^\/+/, '')) : defaultPicture;
+            logoutUserAvatar.src = pictureUrl;
+          }
+        }
         logoutModal.style.display = 'flex';
       }
     }

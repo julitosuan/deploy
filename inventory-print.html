@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory Report – Print View</title>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 1cm;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Arial', sans-serif;
+      font-size: 10pt;
+      color: #000;
+      background: #fff;
+      padding: 20px;
+    }
+    
+    .report-header {
+      text-align: center;
+      margin-bottom: 20px;
+      border-bottom: 3px solid #000;
+      padding-bottom: 15px;
+    }
+    
+    .report-title {
+      font-size: 24pt;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    
+    .report-meta {
+      font-size: 10pt;
+      color: #333;
+      margin-top: 10px;
+    }
+    
+    .report-meta div {
+      margin: 3px 0;
+    }
+    
+    .inventory-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      page-break-inside: auto;
+    }
+    
+    .inventory-table thead {
+      background-color: #f0f0f0;
+      border-bottom: 2px solid #000;
+    }
+    
+    .inventory-table th {
+      padding: 10px 8px;
+      text-align: left;
+      font-weight: bold;
+      font-size: 10pt;
+      border: 1px solid #000;
+      vertical-align: middle;
+    }
+    
+    .inventory-table td {
+      padding: 8px;
+      border: 1px solid #000;
+      vertical-align: middle;
+      font-size: 9pt;
+    }
+    
+    .inventory-table tbody tr {
+      page-break-inside: avoid;
+      page-break-after: auto;
+    }
+    
+    .inventory-table tbody tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+    
+    .product-image {
+      width: 60px;
+      height: 60px;
+      object-fit: cover;
+      border: 1px solid #ddd;
+      display: block;
+      margin: 0 auto;
+    }
+    
+    .product-name {
+      font-weight: bold;
+      min-width: 150px;
+    }
+    
+    .stock-status {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 8pt;
+      font-weight: bold;
+      text-align: center;
+      display: inline-block;
+      min-width: 80px;
+    }
+    
+    .stock-status.in-stock {
+      background-color: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    
+    .stock-status.low-stock {
+      background-color: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeaa7;
+    }
+    
+    .stock-status.out-of-stock {
+      background-color: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    
+    .price {
+      text-align: right;
+      font-weight: bold;
+    }
+    
+    .quantity {
+      text-align: center;
+      font-weight: bold;
+      font-size: 11pt;
+    }
+    
+    .summary {
+      margin-top: 30px;
+      padding-top: 15px;
+      border-top: 2px solid #000;
+      font-size: 10pt;
+    }
+    
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 5px 0;
+    }
+    
+    .summary-label {
+      font-weight: bold;
+    }
+    
+    .no-image {
+      width: 60px;
+      height: 60px;
+      background-color: #f0f0f0;
+      border: 1px solid #ddd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #999;
+      font-size: 8pt;
+      text-align: center;
+    }
+    
+    @media print {
+      body {
+        padding: 0;
+      }
+      
+      .no-print {
+        display: none !important;
+      }
+      
+      .inventory-table {
+        page-break-inside: auto;
+      }
+      
+      .inventory-table tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+      }
+      
+      .inventory-table thead {
+        display: table-header-group;
+      }
+      
+      .inventory-table tfoot {
+        display: table-footer-group;
+      }
+    }
+    
+    .loading {
+      text-align: center;
+      padding: 40px;
+      font-size: 14pt;
+    }
+    
+    .error {
+      text-align: center;
+      padding: 40px;
+      color: #dc3545;
+      font-size: 12pt;
+    }
+    
+    .print-button {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 10px 20px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14pt;
+      z-index: 1000;
+    }
+    
+    .print-button:hover {
+      background-color: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <button class="print-button no-print" onclick="window.print()">🖨️ Print Report</button>
+  
+  <div class="report-header">
+    <div class="report-title">Inventory Report</div>
+    <div class="report-meta">
+      <div id="report-date"></div>
+      <div id="report-generated-by"></div>
+    </div>
+  </div>
+  
+  <div id="loading" class="loading">Loading inventory data...</div>
+  <div id="error" class="error" style="display: none;"></div>
+  
+  <table class="inventory-table" id="inventory-table" style="display: none;">
+    <thead>
+      <tr>
+        <th style="width: 80px;">Image</th>
+        <th style="width: 200px;">Product Name</th>
+        <th style="width: 80px;">Quantity</th>
+        <th style="width: 120px;">Stock Status</th>
+        <th style="width: 100px;">Retail Price</th>
+        <th style="width: 100px;">Wholesale Price</th>
+      </tr>
+    </thead>
+    <tbody id="inventory-table-body">
+    </tbody>
+  </table>
+  
+  <div class="summary" id="summary" style="display: none;">
+    <div class="summary-row">
+      <span class="summary-label">Total Products:</span>
+      <span id="total-products">0</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">Total Quantity:</span>
+      <span id="total-quantity">0</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">Total Inventory Value (Retail):</span>
+      <span id="total-retail-value">₱0.00</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">Total Inventory Value (Wholesale):</span>
+      <span id="total-wholesale-value">₱0.00</span>
+    </div>
+  </div>
+
+  <script>
+    // Get API base URL from parent window or use default
+    var API_BASE_URL = 'http://localhost:3000';
+    try {
+      if (window.opener && window.opener.APP_API_BASE_URL) {
+        API_BASE_URL = window.opener.APP_API_BASE_URL;
+      } else if (window.APP_API_BASE_URL) {
+        API_BASE_URL = window.APP_API_BASE_URL;
+      }
+    } catch(e) {
+      // Cross-origin restriction, use default
+    }
+    API_BASE_URL = API_BASE_URL.replace(/\/+$/, '');
+    
+    var DEFAULT_PRODUCT_IMAGE = 'https://via.placeholder.com/60?text=No+Image';
+    
+    function getStockStatus(stock, threshold) {
+      if (stock === 0) {
+        return { label: 'Out of Stock', class: 'out-of-stock' };
+      } else if (stock <= threshold) {
+        return { label: 'Low Stock', class: 'low-stock' };
+      } else {
+        return { label: 'In Stock', class: 'in-stock' };
+      }
+    }
+    
+    function resolveProductImage(imageUrl) {
+      if (!imageUrl || imageUrl === 'null' || imageUrl === 'undefined') {
+        return DEFAULT_PRODUCT_IMAGE;
+      }
+      if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+        return imageUrl;
+      }
+      if (imageUrl.startsWith('uploads/')) {
+        return API_BASE_URL + '/' + imageUrl;
+      }
+      return API_BASE_URL + '/uploads/images/' + imageUrl;
+    }
+    
+    function formatPrice(price) {
+      if (!price && price !== 0) return '₱0.00';
+      return '₱' + parseFloat(price).toLocaleString('en-PH', { 
+        minimumFractionDigits: 2, 
+        maximumFractionDigits: 2 
+      });
+    }
+    
+    function renderReport(products) {
+      var tbody = document.getElementById('inventory-table-body');
+      var loading = document.getElementById('loading');
+      var error = document.getElementById('error');
+      var table = document.getElementById('inventory-table');
+      var summary = document.getElementById('summary');
+      
+      if (!products) {
+        loading.style.display = 'none';
+        error.style.display = 'block';
+        error.textContent = 'Invalid response from server: products data is null or undefined.';
+        return;
+      }
+      
+      if (!Array.isArray(products)) {
+        loading.style.display = 'none';
+        error.style.display = 'block';
+        error.textContent = 'Invalid response format: expected array but got ' + typeof products + '.';
+        return;
+      }
+      
+      if (products.length === 0) {
+        loading.style.display = 'none';
+        error.style.display = 'block';
+        error.innerHTML = 'No products found in inventory.<br><br><small>The inventory is currently empty. Please add products to generate a report.</small>';
+        return;
+      }
+      
+      loading.style.display = 'none';
+      table.style.display = 'table';
+      summary.style.display = 'block';
+      
+      tbody.innerHTML = '';
+      
+      var totalQuantity = 0;
+      var totalRetailValue = 0;
+      var totalWholesaleValue = 0;
+      
+      // Sort products by name
+      products.sort(function(a, b) {
+        return (a.name || '').localeCompare(b.name || '');
+      });
+      
+      products.forEach(function(product) {
+        var row = document.createElement('tr');
+        
+        var stock = parseInt(product.stock_quantity || product.stock || 0);
+        var threshold = parseInt(product.low_stock_threshold || 5);
+        var stockStatus = getStockStatus(stock, threshold);
+        
+        var retailPrice = parseFloat(product.retail_price || product.price || 0);
+        var wholesalePrice = parseFloat(product.wholesale_price || product.wholesalePrice || 0);
+        
+        // If wholesale price is not set, calculate as 70% of retail
+        if (!wholesalePrice || wholesalePrice === 0) {
+          wholesalePrice = Math.round(retailPrice * 0.7 * 100) / 100;
+        }
+        
+        var imageUrl = resolveProductImage(product.image_url || product.image);
+        var productName = product.name || 'Unnamed Product';
+        
+        totalQuantity += stock;
+        totalRetailValue += retailPrice * stock;
+        totalWholesaleValue += wholesalePrice * stock;
+        
+        row.innerHTML = `
+          <td>
+            ${imageUrl !== DEFAULT_PRODUCT_IMAGE 
+              ? '<img src="' + imageUrl + '" alt="' + productName + '" class="product-image" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';">' +
+                '<div class="no-image" style="display:none;">No Image</div>'
+              : '<div class="no-image">No Image</div>'
+            }
+          </td>
+          <td class="product-name">${productName}</td>
+          <td class="quantity">${stock}</td>
+          <td>
+            <span class="stock-status ${stockStatus.class}">${stockStatus.label}</span>
+          </td>
+          <td class="price">${formatPrice(retailPrice)}</td>
+          <td class="price">${formatPrice(wholesalePrice)}</td>
+        `;
+        
+        tbody.appendChild(row);
+      });
+      
+      // Update summary
+      document.getElementById('total-products').textContent = products.length;
+      document.getElementById('total-quantity').textContent = totalQuantity.toLocaleString();
+      document.getElementById('total-retail-value').textContent = formatPrice(totalRetailValue);
+      document.getElementById('total-wholesale-value').textContent = formatPrice(totalWholesaleValue);
+      
+      // Set report metadata
+      document.getElementById('report-date').textContent = 'Generated: ' + new Date().toLocaleString();
+      var userName = localStorage.getItem('currentUserName') || 'System';
+      document.getElementById('report-generated-by').textContent = 'Generated by: ' + userName;
+    }
+    
+    // Load products from API
+    function loadProducts() {
+      var url = API_BASE_URL + '/api/products';
+      
+      console.log('Loading products from:', url);
+      
+      fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'omit'
+      })
+        .then(function(response) {
+          console.log('Response status:', response.status, response.statusText);
+          console.log('Response headers:', response.headers);
+          
+          // Try to parse response as JSON first to get error details
+          return response.text().then(function(text) {
+            console.log('Response text:', text);
+            try {
+              var data = JSON.parse(text);
+              if (!response.ok) {
+                throw new Error(data.error || data.message || 'Failed to load products: ' + response.statusText);
+              }
+              return data;
+            } catch (parseError) {
+              // If not JSON, check if response is ok
+              if (!response.ok) {
+                throw new Error('Failed to load products: ' + response.statusText + ' (Status: ' + response.status + '). Response: ' + text.substring(0, 200));
+              }
+              // If response is ok but not JSON, try to parse as array
+              try {
+                return JSON.parse(text);
+              } catch(e) {
+                throw new Error('Invalid response format from server');
+              }
+            }
+          });
+        })
+        .then(function(products) {
+          console.log('Loaded products:', products.length);
+          if (!Array.isArray(products)) {
+            throw new Error('Invalid response format: expected array of products');
+          }
+          renderReport(products);
+        })
+        .catch(function(error) {
+          console.error('Error loading products:', error);
+          console.error('Error stack:', error.stack);
+          document.getElementById('loading').style.display = 'none';
+          var errorDiv = document.getElementById('error');
+          errorDiv.style.display = 'block';
+          var errorMessage = error.message || 'Unknown error occurred';
+          errorDiv.innerHTML = '<strong>Error loading inventory:</strong><br>' + errorMessage + 
+            '<br><br><small>Please check:</small>' +
+            '<ul style="text-align: left; display: inline-block; margin-top: 10px;">' +
+            '<li>Server is running on ' + API_BASE_URL + '</li>' +
+            '<li>Database connection is working</li>' +
+            '<li>Browser console for detailed error messages</li>' +
+            '</ul>' +
+            '<br><button onclick="location.reload()" style="padding: 8px 16px; margin-top: 10px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">Retry</button>';
+        });
+    }
+    
+    // Auto-print when page loads (optional - can be removed if not desired)
+    window.addEventListener('load', function() {
+      loadProducts();
+      
+      // Optional: Auto-print after a short delay
+      // setTimeout(function() {
+      //   window.print();
+      // }, 1000);
+    });
+  </script>
+</body>
+</html>
+
